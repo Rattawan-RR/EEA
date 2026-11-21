@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bubble Rescue ของกลุ่ม EEA: เกมผจญภัยบนเว็บ บันทึกผลลงฐานข้อมูล PostgreSQL (Supabase)">
+<title>Bubble Rescue (กลุ่ม EEA)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#2c3548; --muted:#6d7891; --line:rgba(44,53,72,.10);
+  --card:rgba(255,255,255,.80); --card-solid:#fff;
+  --orange:#f7a738; --orange-d:#d9801e; --brown:#4a2c12;
+  --pink:#ff8fb8; --pink-l:#ffe3ee; --mint:#4fbf85; --violet:#7b8cff; --sky:#5bb8f0; --honey:#f7b733;
+  --r:24px; --shadow:0 12px 32px rgba(52,98,160,.16), 0 2px 6px rgba(52,98,160,.08);
+  --font:'Mali','Kanit','Tahoma','Segoe UI',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji';
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.55;
+  background:linear-gradient(180deg,#8fd2fb 0%,#c6ebff 38%,#eaf8ff 70%,#fff2f7 100%) fixed;overflow-x:hidden}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:#2f7fd1}
+
+/* ---------- พื้นหลัง: เมฆ กลีบซากุระ เนินเขา ---------- */
+#sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.85;filter:drop-shadow(0 6px 10px rgba(80,140,200,.15));animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:150%;left:14%;top:-70%}
+.cloud::after{width:40%;height:120%;right:12%;top:-45%}
+.cloud.c1{width:180px;height:52px;top:9%;animation-duration:95s;animation-delay:-20s}
+.cloud.c2{width:260px;height:70px;top:22%;animation-duration:130s;animation-delay:-70s;opacity:.7}
+.cloud.c3{width:140px;height:42px;top:46%;animation-duration:80s;animation-delay:-50s;opacity:.65}
+.cloud.c4{width:220px;height:60px;top:64%;animation-duration:150s;animation-delay:-110s;opacity:.55}
+@keyframes drift{from{transform:translateX(-320px)}to{transform:translateX(calc(100vw + 320px))}}
+#hills{position:fixed;left:0;right:0;bottom:0;height:200px;pointer-events:none;z-index:0;opacity:.9}
+#petals{position:fixed;inset:0;pointer-events:none;z-index:1}
+
+/* ---------- แถบบน ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px clamp(12px,3vw,32px);
+  background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:2px solid rgba(255,255,255,.9);
+  box-shadow:0 4px 20px rgba(52,98,160,.10)}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;flex-shrink:0}
+.logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;letter-spacing:.5px;
+  background:linear-gradient(145deg,#ffc35a,#f28b2c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.15),0 4px 10px rgba(242,139,44,.35);text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.brand b{display:block;font-size:19px;line-height:1.1}
+.brand small{display:block;font-size:12px;color:var(--muted);line-height:1.2}
+nav.tabs{display:flex;gap:6px;margin-left:8px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{border:0;background:transparent;padding:9px 14px;border-radius:14px;cursor:pointer;font-weight:600;color:var(--muted);white-space:nowrap;transition:.15s}
+nav.tabs button:hover{background:rgba(91,184,240,.12);color:var(--ink)}
+nav.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 3px 10px rgba(52,98,160,.15)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#fff;box-shadow:0 2px 8px rgba(52,98,160,.12);white-space:nowrap;cursor:pointer}
+.chip .dot{width:9px;height:9px;border-radius:50%;background:#bbb}
+.chip.ok .dot{background:#2ec27e;box-shadow:0 0 0 4px rgba(46,194,126,.18)}
+.chip.demo .dot{background:#f5b301;box-shadow:0 0 0 4px rgba(245,179,1,.2)}
+.chip.err .dot{background:#e5484d;box-shadow:0 0 0 4px rgba(229,72,77,.18)}
+.user-btn{display:flex;align-items:center;gap:8px;border:0;background:#fff;padding:5px 12px 5px 5px;border-radius:999px;cursor:pointer;box-shadow:0 2px 8px rgba(52,98,160,.12);font-weight:600;max-width:200px}
+.user-btn .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--pink-l);font-size:19px;flex-shrink:0}
+.user-btn span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{border:0;background:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;box-shadow:0 2px 8px rgba(52,98,160,.12);font-size:18px}
+
+/* ---------- โครงหน้า ---------- */
+main{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:22px clamp(12px,3vw,32px) 120px}
+.view{display:none;animation:fadeUp .35s ease}
+.view.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.95);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.grid{display:grid;gap:18px}
+.grid>*{min-width:0}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g-side{grid-template-columns:minmax(0,1fr) 330px}
+@media (max-width:980px){.g2,.g3,.g-side{grid-template-columns:1fr}}
+h2.sec{display:flex;align-items:center;gap:10px;margin:30px 4px 14px;font-size:24px}
+h2.sec small{font-size:14px;color:var(--muted);font-weight:500}
+h3{margin:0 0 12px;font-size:18px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spacer{flex:1}
+
+/* ---------- ปุ่ม ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font-weight:700;padding:11px 20px;border-radius:16px;
+  color:#fff;background:linear-gradient(180deg,#ffbd52,#f39a2a);box-shadow:inset 0 -4px 0 rgba(0,0,0,.14),0 6px 14px rgba(243,154,42,.32);transition:transform .12s, filter .12s;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.14),0 3px 8px rgba(243,154,42,.3)}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.btn.blue{background:linear-gradient(180deg,#6cc6ff,#3f9fe6);box-shadow:inset 0 -4px 0 rgba(0,0,0,.14),0 6px 14px rgba(63,159,230,.32)}
+.btn.green{background:linear-gradient(180deg,#6fdca0,#3fb878);box-shadow:inset 0 -4px 0 rgba(0,0,0,.14),0 6px 14px rgba(63,184,120,.3)}
+.btn.red{background:linear-gradient(180deg,#ff8b8b,#e5484d);box-shadow:inset 0 -4px 0 rgba(0,0,0,.14),0 6px 14px rgba(229,72,77,.3)}
+.btn.ghost{color:var(--ink);background:#fff;box-shadow:inset 0 -3px 0 rgba(44,53,72,.08),0 4px 12px rgba(52,98,160,.12)}
+.btn.sm{padding:7px 13px;border-radius:12px;font-size:14px}
+.btn.lg{padding:15px 28px;font-size:19px;border-radius:20px}
+
+/* ---------- Hero ---------- */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:stretch}
+@media (max-width:980px){.hero{grid-template-columns:1fr}}
+.hero-main{position:relative;overflow:hidden;padding:30px 30px 26px;
+  background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,236,245,.85))}
+.hero-main::after{content:"";position:absolute;right:-60px;bottom:-60px;width:240px;height:240px;border-radius:50%;
+  background:radial-gradient(circle,#ffd3e4 0%,rgba(255,211,228,0) 70%)}
+.title-eea{margin:0;font-size:clamp(46px,7vw,78px);line-height:1.05;font-weight:700;color:#f8b445;letter-spacing:1px;
+  -webkit-text-stroke:7px var(--brown);paint-order:stroke fill;text-shadow:0 6px 0 var(--brown)}
+.subtitle-eea{margin:12px 0 4px;font-size:clamp(20px,2.6vw,30px);font-weight:700;letter-spacing:.5px;color:#26324a}
+.hero p.lead{margin:8px 0 18px;color:#4c5872;max-width:560px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:#fff;color:var(--muted);box-shadow:0 2px 6px rgba(52,98,160,.12)}
+.stat-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;height:100%}
+.tile{background:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 6px 18px rgba(52,98,160,.10);position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.tile .k{font-size:14px;color:var(--muted);font-weight:600}
+.tile .v{font-size:34px;font-weight:700;line-height:1.15}
+.tile .ic{position:absolute;right:14px;top:12px;font-size:30px;opacity:.95}
+.stat-tiles .tile .v{font-size:clamp(34px,4vw,52px)}
+.stat-tiles .tile .ic{font-size:clamp(30px,3vw,44px);top:auto;bottom:14px;right:16px;opacity:.85}
+.tile.t1{background:linear-gradient(135deg,#fff,#fff4dc)} .tile.t2{background:linear-gradient(135deg,#fff,#e2f6ea)}
+.tile.t3{background:linear-gradient(135deg,#fff,#e6e9ff)} .tile.t4{background:linear-gradient(135deg,#fff,#ffe6ef)}
+
+/* ---------- การ์ดเกม ---------- */
+.game-card{padding:0;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s, box-shadow .2s}
+.game-card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(52,98,160,.22)}
+.game-card .thumb{position:relative;aspect-ratio:16/9;background:#bfe6ff;cursor:pointer}
+.game-card canvas{width:100%;height:100%;display:block}
+.game-card .ribbon{position:absolute;left:12px;top:12px}
+.game-card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.game-card .ttl{font-size:22px;font-weight:700;line-height:1.2}
+.game-card .th{color:var(--muted);font-weight:600;font-size:14px}
+.game-card .desc{font-size:14px;color:#56627b;min-height:44px}
+.stars{color:#f7b733;letter-spacing:2px;font-size:14px}
+.mini-stats{display:flex;gap:8px;flex-wrap:wrap}
+.mini-stats span{font-size:12.5px;font-weight:700;background:rgba(91,184,240,.12);color:#2c6fa3;padding:3px 9px;border-radius:999px}
+.top3{list-style:none;padding:0;margin:2px 0 6px;display:grid;gap:4px}
+.top3 li{display:flex;align-items:center;gap:8px;font-size:14px;background:rgba(255,255,255,.7);border-radius:10px;padding:4px 8px}
+.top3 li b{margin-left:auto}
+
+/* ---------- รายการ/ตาราง ---------- */
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.feed li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:9px 12px;box-shadow:0 2px 8px rgba(52,98,160,.07)}
+.av-c{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--pink-l);font-size:21px;flex-shrink:0}
+.feed .who{font-weight:700;line-height:1.2}
+.feed .what{font-size:13px;color:var(--muted)}
+.feed .pts{margin-left:auto;font-weight:700;text-align:right;white-space:nowrap}
+table.tbl{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14.5px}
+table.tbl th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:700;padding:4px 10px}
+table.tbl td{background:#fff;padding:9px 10px;vertical-align:middle}
+table.tbl td:first-child{border-radius:12px 0 0 12px}
+table.tbl td:last-child{border-radius:0 12px 12px 0}
+table.tbl tr.me td{background:#fff6dc}
+.rank{font-weight:700;width:44px;text-align:center;font-size:18px}
+.scroll-x{overflow-x:auto}
+table.data{border-collapse:collapse;font-size:13px;width:100%;background:#fff;border-radius:12px;overflow:hidden}
+table.data th,table.data td{padding:7px 9px;border-bottom:1px solid #eef1f6;text-align:left;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+table.data th{background:#f4f8fc;font-weight:700;color:#3d4a63;position:sticky;top:0}
+.seg{display:inline-flex;background:rgba(255,255,255,.75);padding:4px;border-radius:14px;gap:4px;flex-wrap:wrap;box-shadow:inset 0 0 0 1px rgba(44,53,72,.06)}
+.seg button{border:0;background:transparent;padding:7px 13px;border-radius:11px;cursor:pointer;font-weight:700;color:var(--muted);font-size:14px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(52,98,160,.15)}
+
+/* ---------- หน้าเล่นเกม ---------- */
+.play-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.play-head h2{margin:0;font-size:26px}
+.stage-wrap{padding:12px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#9edbff;box-shadow:inset 0 0 0 3px rgba(255,255,255,.8);touch-action:none;user-select:none;-webkit-user-select:none}
+.stage canvas{width:100%;height:100%;display:block;cursor:pointer}
+.stage-box:fullscreen{background:#0d1526;display:flex;align-items:center;justify-content:center}
+.stage-box:fullscreen .stage{width:min(100vw,177.78vh);border-radius:0}
+.stage-box:fullscreen .touch-ctl{position:absolute;padding:24px;pointer-events:none}
+.stage-box:fullscreen .touch-ctl .grp{pointer-events:auto}
+.stage-box:-webkit-full-screen{background:#0d1526;display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.stage-box:-webkit-full-screen .stage{width:min(100vw,177.78vh);border-radius:0}
+.stage-box:-webkit-full-screen .touch-ctl{position:absolute;padding:24px;pointer-events:none}
+.stage-box{position:relative}
+.touch-ctl{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:12px;pointer-events:none}
+.notice.rotate-hint{display:none;margin-top:10px}
+.touch-ctl .grp{display:flex;gap:10px;pointer-events:auto}
+.tbtn{width:68px;height:68px;border-radius:50%;border:3px solid rgba(255,255,255,.95);background:rgba(255,255,255,.45);backdrop-filter:blur(4px);font-size:28px;color:#2c3548;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.tbtn.on{background:rgba(255,255,255,.85)}
+body.touch .touch-ctl{display:flex}
+.play-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.keys{font-size:13px;color:var(--muted)}
+kbd{background:#fff;border-radius:6px;padding:1px 7px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.1);font-family:inherit;font-size:12px;font-weight:700}
+
+/* ---------- โมดอล/ฟอร์ม ---------- */
+.modal-bg{position:fixed;inset:0;z-index:50;background:rgba(30,45,75,.38);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:26px;padding:24px;box-shadow:0 30px 70px rgba(20,40,80,.35);animation:pop .25s cubic-bezier(.2,1.4,.4,1)}
+.modal.wide{width:min(640px,100%)}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.modal h3{font-size:22px;margin-bottom:6px}
+.field{display:grid;gap:5px;margin:12px 0}
+.field label{font-weight:700;font-size:14px}
+.field input,.field textarea,.field select{width:100%;padding:11px 13px;border-radius:13px;border:2px solid #e3e9f2;background:#f9fbfe;outline:none;transition:.15s}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#7cc4f5;background:#fff;box-shadow:0 0 0 4px rgba(124,196,245,.2)}
+.field .hint{font-size:12.5px;color:var(--muted)}
+.av-pick{display:flex;flex-wrap:wrap;gap:6px}
+.av-pick button{width:42px;height:42px;border-radius:12px;border:2px solid #e8edf5;background:#fff;font-size:22px;cursor:pointer}
+.av-pick button.on{border-color:var(--orange);background:#fff5e2;transform:scale(1.06)}
+.err-box{background:#fff0f0;color:#c0262c;border-radius:12px;padding:9px 12px;font-size:14px;margin-top:8px;display:none}
+.err-box.on{display:block}
+.over-score{font-size:64px;font-weight:700;text-align:center;line-height:1;margin:8px 0 2px;color:#f8b445;-webkit-text-stroke:5px var(--brown);paint-order:stroke fill;text-shadow:0 4px 0 var(--brown)}
+.over-stats{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-weight:600;font-size:14px;margin:10px 0}
+.save-box{border-radius:16px;background:#f3f8fd;padding:12px 14px;margin:12px 0;font-size:14.5px}
+.ach-pill{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#fff6db,#ffe9f2);border-radius:14px;padding:8px 12px;margin-top:8px}
+.ach-pill .i{font-size:26px}
+.spinner{display:inline-block;width:16px;height:16px;border:3px solid rgba(63,159,230,.25);border-top-color:#3f9fe6;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- toast ---------- */
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:min(360px,calc(100vw - 32px))}
+.toast{background:#fff;border-radius:16px;padding:11px 14px;box-shadow:0 12px 30px rgba(20,40,80,.22);display:flex;gap:10px;align-items:center;animation:slideIn .3s ease;font-size:14.5px}
+.toast .i{font-size:24px}
+.toast.err{border-left:5px solid #e5484d}
+.toast.ok{border-left:5px solid #2ec27e}
+@keyframes slideIn{from{transform:translateX(30px);opacity:0}}
+
+/* ---------- โปรไฟล์ ---------- */
+.profile-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.big-av{width:96px;height:96px;border-radius:30px;display:grid;place-items:center;font-size:56px;background:linear-gradient(135deg,#ffe3ee,#fff3d6);box-shadow:inset 0 -5px 0 rgba(0,0,0,.06)}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ach{background:#fff;border-radius:16px;padding:12px;text-align:center;box-shadow:0 3px 10px rgba(52,98,160,.08)}
+.ach .i{font-size:34px;line-height:1.2}
+.ach .t{font-weight:700;font-size:14px}
+.ach .d{font-size:12px;color:var(--muted);line-height:1.35}
+.ach.locked{opacity:.5;filter:grayscale(1)}
+.ach .when{font-size:11px;color:#2c8a5a;font-weight:700;margin-top:4px}
+
+/* ---------- หน้าฐานข้อมูล ---------- */
+.db-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+@media (max-width:980px){.db-tiles{grid-template-columns:repeat(3,1fr)}}
+.db-tile{background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 3px 10px rgba(52,98,160,.08)}
+.db-tile .n{font-size:26px;font-weight:700}
+.db-tile .t{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:430px;overflow:auto}
+.log li{background:#fff;border-radius:12px;padding:8px 10px;font-size:13px;box-shadow:0 2px 6px rgba(52,98,160,.06)}
+.log .m{display:inline-block;min-width:52px;text-align:center;font-weight:700;border-radius:7px;padding:1px 6px;font-size:11.5px;color:#fff;background:#3f9fe6;margin-right:6px}
+.log .m.POST{background:#2fb47c}.log .m.LOCAL{background:#b07cf0}
+.log .st{float:right;font-weight:700}
+.log .st.bad{color:#e5484d}.log .st.good{color:#2c8a5a}
+.log pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;background:#1f2638;color:#d6e2ff;border-radius:9px;padding:8px 10px;font-size:12px}
+.log pre .kw{color:#ff9ecb;font-weight:700}
+.req{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.req li{display:flex;gap:12px;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 2px 8px rgba(52,98,160,.07)}
+.req .no{width:34px;height:34px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(145deg,#6fdca0,#3fb878)}
+.req .h{font-weight:700}
+.req .d{font-size:14px;color:#56627b}
+.er-wrap{background:#fff;border-radius:18px;padding:8px;overflow-x:auto}
+.er-wrap svg{display:block;min-width:820px;width:100%;height:auto}
+.dd-table{margin-bottom:16px}
+.dd-table h4{margin:6px 0;font-size:15px}
+.tc-pass{color:#2c8a5a;font-weight:700}.tc-fail{color:#e5484d;font-weight:700}
+.notice{border-radius:16px;padding:12px 16px;font-size:14.5px;display:flex;gap:10px;align-items:flex-start}
+.notice.warn{background:#fff7e0;color:#7a5600}
+.notice.info{background:#e9f5ff;color:#1f5d8c}
+.notice.ok{background:#e5f8ee;color:#1e6b45}
+footer.foot{position:relative;z-index:2;text-align:center;color:#5d6a83;font-size:13px;padding:0 16px 40px}
+@media (max-width:760px){
+  .topbar{flex-wrap:wrap;row-gap:6px;padding-bottom:6px}
+  nav.tabs{order:3;width:100%;margin:0;justify-content:space-between}
+  nav.tabs button{flex:1;padding:7px 4px;font-size:13.5px}
+  .touch-ctl{position:static;padding:12px 2px 0;pointer-events:auto}
+  .tbtn{background:#fff;box-shadow:0 4px 12px rgba(52,98,160,.18);border-color:#e3ecf7}
+  .play-head h2{font-size:21px}
+  .stage-wrap{padding:8px}
+}
+@media (max-width:760px) and (orientation:portrait){ body.touch .notice.rotate-hint{display:flex} }
+@media (max-width:640px){
+  .brand small{display:none}.chip .lbl{display:none}.user-btn span.nm{display:none}.user-btn{padding:5px}
+  .title-eea{-webkit-text-stroke:5px var(--brown)}
+  .over-score{font-size:52px}
+  .tbtn{width:60px;height:60px}
+}
+.ostats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 4px}
+.ostat{background:#f5f9fd;border-radius:14px;padding:8px 4px;text-align:center}
+.ostat .i{font-size:20px;line-height:1.2}.ostat .v{font-weight:700;font-size:18px}.ostat .t{font-size:12px;color:var(--muted)}
+@media (max-width:520px){.ostats{grid-template-columns:repeat(3,1fr)}}
+
+/* หน้าผู้เล่น */
+.g-players{grid-template-columns:minmax(0,1fr) 340px}
+@media (max-width:900px){.g-players{grid-template-columns:1fr}}
+@media (max-width:600px){.hide-sm{display:none}}
+
+</style>
+<!-- ตั้งค่าเซิร์ฟเวอร์ฐานข้อมูลกลาง (ถ้าไม่มีไฟล์นี้ ระบบจะทำงานในโหมดเดโม) -->
+<script src="config.js"></script>
+</head>
+<body>
+<div id="sky"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div></div>
+<svg id="hills" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 120 C 180 60 320 70 480 110 S 800 170 980 110 S 1300 50 1440 100 V200 H0Z" fill="#c9efd9"/>
+  <path d="M0 160 C 200 110 380 120 560 150 S 900 190 1100 150 S 1340 120 1440 140 V200 H0Z" fill="#b2e3c4"/>
+  <path d="M0 185 C 240 160 520 170 760 182 S 1200 165 1440 178 V200 H0Z" fill="#9fd8b2"/>
+</svg>
+<canvas id="petals" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <div class="brand" title="หน้าหลัก"><div class="logo">EEA</div><div><b>Bubble Rescue</b><small>กลุ่ม EEA · เกมบนเว็บ</small></div></div>
+  <nav class="tabs">
+    <button data-view="home">🎮 เล่นเกม</button>
+    <button data-view="ranking">🏆 อันดับ</button>
+    <button data-view="players">👤 ผู้เล่น</button>
+  </nav>
+  <div class="top-right">
+    <span id="connChip" class="chip"><span class="dot"></span><span class="lbl">กำลังเชื่อมต่อ…</span></span>
+    <button id="userBtn" class="user-btn"><span class="av">👤</span><span class="nm">เลือกผู้เล่น</span></button>
+    <button id="muteBtn" class="icon-btn" title="เปิด/ปิดเสียง">🔊</button>
+  </div>
+</header>
+
+<main>
+  <section class="view" id="view-home"></section>
+  <section class="view" id="view-play"></section>
+  <section class="view" id="view-ranking"></section>
+  <section class="view" id="view-players"></section>
+</main>
+<footer class="foot">Bubble Rescue · กลุ่ม EEA · ฐานข้อมูล PostgreSQL (Supabase) · ข้อมูลผู้เล่นตัวอย่างเป็นข้อมูลสมมติ</footer>
+<div id="toasts"></div>
+
+<script>
+window.EEA_SEED = {"note":"ข้อมูลสมมติทั้งหมด (ไม่ใช่ข้อมูลบุคคลจริง)","levels":[{"level_no":1,"slug":"meadow","name_th":"ทุ่งซากุระ","difficulty":1,"time_limit_sec":150,"total_coins":58},{"level_no":2,"slug":"sunset","name_th":"เนินเขายามเย็น","difficulty":2,"time_limit_sec":150,"total_coins":47},{"level_no":3,"slug":"night","name_th":"ป่าแสงดาว","difficulty":3,"time_limit_sec":160,"total_coins":52}],"players":[{"username":"sakura_neko","display_name":"ซากุระเนโกะ","avatar":"🐱","created_hours_ago":330},{"username":"pixel_panda","display_name":"แพนด้าพิกเซล","avatar":"🐼","created_hours_ago":320},{"username":"tiger_dash","display_name":"เสือติดสปีด","avatar":"🐯","created_hours_ago":290},{"username":"moonlight88","display_name":"แสงจันทร์","avatar":"🌙","created_hours_ago":260},{"username":"jumpy_frog","display_name":"กบกระโดดสูง","avatar":"🐸","created_hours_ago":180},{"username":"boba_queen","display_name":"ราชินีชานม","avatar":"🧋","created_hours_ago":240},{"username":"mango_sticky","display_name":"ข้าวเหนียวมะม่วง","avatar":"🥭","created_hours_ago":300},{"username":"dango_master","display_name":"ดังโงะมาสเตอร์","avatar":"🍡","created_hours_ago":200},{"username":"rainy_day","display_name":"วันฝนพรำ","avatar":"☔","created_hours_ago":120},{"username":"tulip_garden","display_name":"สวนทิวลิป","avatar":"🌷","created_hours_ago":48}],"scores":[{"username":"sakura_neko","level":"meadow","score":9520,"coins":51,"hearts_left":2,"time_used_sec":63.6,"is_cleared":true,"hours_ago":323},{"username":"pixel_panda","level":"meadow","score":8890,"coins":47,"hearts_left":2,"time_used_sec":72.9,"is_cleared":true,"hours_ago":314},{"username":"mango_sticky","level":"meadow","score":8760,"coins":46,"hearts_left":2,"time_used_sec":71.6,"is_cleared":true,"hours_ago":298},{"username":"tiger_dash","level":"meadow","score":9060,"coins":50,"hearts_left":2,"time_used_sec":71.7,"is_cleared":true,"hours_ago":288},{"username":"pixel_panda","level":"meadow","score":9760,"coins":52,"hearts_left":3,"time_used_sec":66.9,"is_cleared":true,"hours_ago":281},{"username":"sakura_neko","level":"sunset","score":9790,"coins":43,"hearts_left":3,"time_used_sec":52.3,"is_cleared":true,"hours_ago":279},{"username":"pixel_panda","level":"sunset","score":9760,"coins":43,"hearts_left":3,"time_used_sec":66.5,"is_cleared":true,"hours_ago":273},{"username":"pixel_panda","level":"night","score":10230,"coins":47,"hearts_left":3,"time_used_sec":55.6,"is_cleared":true,"hours_ago":260},{"username":"sakura_neko","level":"sunset","score":10120,"coins":45,"hearts_left":3,"time_used_sec":58.6,"is_cleared":true,"hours_ago":258},{"username":"moonlight88","level":"meadow","score":8750,"coins":47,"hearts_left":2,"time_used_sec":74.8,"is_cleared":true,"hours_ago":256},{"username":"sakura_neko","level":"sunset","score":9850,"coins":43,"hearts_left":3,"time_used_sec":49.6,"is_cleared":true,"hours_ago":250},{"username":"tiger_dash","level":"sunset","score":8830,"coins":39,"hearts_left":2,"time_used_sec":60.1,"is_cleared":true,"hours_ago":249},{"username":"sakura_neko","level":"night","score":10770,"coins":48,"hearts_left":3,"time_used_sec":48.8,"is_cleared":true,"hours_ago":244},{"username":"mango_sticky","level":"meadow","score":8980,"coins":48,"hearts_left":2,"time_used_sec":70.1,"is_cleared":true,"hours_ago":238},{"username":"boba_queen","level":"meadow","score":8520,"coins":46,"hearts_left":2,"time_used_sec":83.5,"is_cleared":true,"hours_ago":234},{"username":"pixel_panda","level":"night","score":2400,"coins":33,"hearts_left":0,"time_used_sec":60.2,"is_cleared":false,"hours_ago":225},{"username":"tiger_dash","level":"sunset","score":9380,"coins":40,"hearts_left":3,"time_used_sec":60.5,"is_cleared":true,"hours_ago":223},{"username":"tiger_dash","level":"night","score":9090,"coins":43,"hearts_left":2,"time_used_sec":72.9,"is_cleared":true,"hours_ago":217},{"username":"moonlight88","level":"meadow","score":9580,"coins":52,"hearts_left":2,"time_used_sec":50.8,"is_cleared":true,"hours_ago":213},{"username":"moonlight88","level":"sunset","score":8900,"coins":40,"hearts_left":2,"time_used_sec":59.1,"is_cleared":true,"hours_ago":205},{"username":"tiger_dash","level":"night","score":9310,"coins":43,"hearts_left":2,"time_used_sec":61.8,"is_cleared":true,"hours_ago":204},{"username":"mango_sticky","level":"sunset","score":1750,"coins":24,"hearts_left":0,"time_used_sec":69.2,"is_cleared":false,"hours_ago":200},{"username":"sakura_neko","level":"night","score":10000,"coins":44,"hearts_left":3,"time_used_sec":59.5,"is_cleared":true,"hours_ago":198},{"username":"pixel_panda","level":"night","score":9860,"coins":46,"hearts_left":3,"time_used_sec":71.8,"is_cleared":true,"hours_ago":196},{"username":"dango_master","level":"meadow","score":2250,"coins":34,"hearts_left":0,"time_used_sec":68,"is_cleared":false,"hours_ago":190},{"username":"boba_queen","level":"sunset","score":8260,"coins":38,"hearts_left":2,"time_used_sec":87,"is_cleared":true,"hours_ago":187},{"username":"mango_sticky","level":"sunset","score":2000,"coins":27,"hearts_left":0,"time_used_sec":75.1,"is_cleared":false,"hours_ago":186},{"username":"jumpy_frog","level":"meadow","score":9790,"coins":49,"hearts_left":3,"time_used_sec":57.2,"is_cleared":true,"hours_ago":174},{"username":"dango_master","level":"meadow","score":8740,"coins":47,"hearts_left":2,"time_used_sec":67.1,"is_cleared":true,"hours_ago":170},{"username":"boba_queen","level":"sunset","score":8580,"coins":38,"hearts_left":2,"time_used_sec":70.2,"is_cleared":true,"hours_ago":169},{"username":"moonlight88","level":"night","score":1850,"coins":24,"hearts_left":0,"time_used_sec":46,"is_cleared":false,"hours_ago":162},{"username":"jumpy_frog","level":"sunset","score":8910,"coins":39,"hearts_left":3,"time_used_sec":81.2,"is_cleared":true,"hours_ago":161},{"username":"jumpy_frog","level":"sunset","score":9840,"coins":43,"hearts_left":3,"time_used_sec":62.1,"is_cleared":true,"hours_ago":144},{"username":"moonlight88","level":"night","score":2000,"coins":27,"hearts_left":0,"time_used_sec":104.8,"is_cleared":false,"hours_ago":143},{"username":"jumpy_frog","level":"night","score":9420,"coins":44,"hearts_left":2,"time_used_sec":63.4,"is_cleared":true,"hours_ago":137},{"username":"boba_queen","level":"night","score":1950,"coins":26,"hearts_left":0,"time_used_sec":69.8,"is_cleared":false,"hours_ago":125},{"username":"dango_master","level":"sunset","score":1750,"coins":24,"hearts_left":0,"time_used_sec":25.4,"is_cleared":false,"hours_ago":122},{"username":"rainy_day","level":"meadow","score":2100,"coins":31,"hearts_left":0,"time_used_sec":106.5,"is_cleared":false,"hours_ago":112},{"username":"rainy_day","level":"meadow","score":2650,"coins":40,"hearts_left":0,"time_used_sec":80.4,"is_cleared":false,"hours_ago":94},{"username":"rainy_day","level":"meadow","score":8640,"coins":46,"hearts_left":2,"time_used_sec":78,"is_cleared":true,"hours_ago":68},{"username":"tulip_garden","level":"meadow","score":1500,"coins":26,"hearts_left":0,"time_used_sec":101.3,"is_cleared":false,"hours_ago":45},{"username":"tulip_garden","level":"meadow","score":1500,"coins":21,"hearts_left":0,"time_used_sec":66.2,"is_cleared":false,"hours_ago":31}]};
+window.EEA_DD = [{"table":"levels","description":"ด่านของเกม","columns":[{"name":"level_id","type":"integer","nullable":false,"default":"IDENTITY","keys":"PK","check":"","description":"รหัสด่าน (PK)"},{"name":"level_no","type":"smallint","nullable":false,"default":"","keys":"UNIQUE","check":"(level_no >= 1) AND (level_no <= 10)","description":"ลำดับด่าน 1-10 (ห้ามซ้ำ)"},{"name":"slug","type":"character varying(20)","nullable":false,"default":"","keys":"UNIQUE","check":"","description":"รหัสด่านภาษาอังกฤษที่เกมใช้ เช่น meadow"},{"name":"name_th","type":"character varying(60)","nullable":false,"default":"","keys":"","check":"","description":"ชื่อด่านภาษาไทย"},{"name":"difficulty","type":"smallint","nullable":false,"default":"1","keys":"","check":"(difficulty >= 1) AND (difficulty <= 5)","description":"ระดับความยาก 1-5"},{"name":"time_limit_sec","type":"smallint","nullable":false,"default":"150","keys":"","check":"(time_limit_sec >= 30) AND (time_limit_sec <= 600)","description":"เวลาจำกัดของด่าน (วินาที)"},{"name":"total_coins","type":"smallint","nullable":false,"default":"","keys":"","check":"total_coins >= 0","description":"จำนวนเหรียญทั้งหมดในด่าน"}]},{"table":"players","description":"ผู้เล่น","columns":[{"name":"player_id","type":"integer","nullable":false,"default":"IDENTITY","keys":"PK","check":"","description":"รหัสผู้เล่น (PK)"},{"name":"username","type":"character varying(20)","nullable":false,"default":"","keys":"UNIQUE","check":"username ~ '^[a-z0-9_]{3,20}$'","description":"ชื่อผู้ใช้ a-z 0-9 _ ยาว 3-20 ตัว (ห้ามซ้ำ)"},{"name":"display_name","type":"character varying(40)","nullable":false,"default":"","keys":"","check":"length(trim(display_name)) > 0","description":"ชื่อที่แสดงในเกม"},{"name":"avatar","type":"character varying(8)","nullable":false,"default":"'🦊'::character varying","keys":"","check":"","description":"รูปประจำตัว (อีโมจิ)"},{"name":"created_at","type":"timestamp with time zone","nullable":false,"default":"now()","keys":"","check":"","description":"วันเวลาที่เพิ่มผู้เล่น"}]},{"table":"scores","description":"ผลการเล่นแต่ละรอบ","columns":[{"name":"score_id","type":"integer","nullable":false,"default":"IDENTITY","keys":"PK","check":"","description":"รหัสผลการเล่น (PK)"},{"name":"player_id","type":"integer","nullable":false,"default":"","keys":"FK → players","check":"","description":"ผู้เล่น (FK → players) ลบผู้เล่นแล้วลบผลตาม"},{"name":"level_id","type":"integer","nullable":false,"default":"","keys":"FK → levels","check":"","description":"ด่านที่เล่น (FK → levels)"},{"name":"score","type":"integer","nullable":false,"default":"","keys":"","check":"(score >= 0) AND (score <= 20000)","description":"คะแนนของรอบนี้ 0-20000"},{"name":"coins","type":"smallint","nullable":false,"default":"0","keys":"","check":"(coins >= 0) AND (coins <= 100)","description":"จำนวนเหรียญที่เก็บได้"},{"name":"hearts_left","type":"smallint","nullable":false,"default":"0","keys":"","check":"(hearts_left >= 0) AND (hearts_left <= 3)","description":"หัวใจที่เหลือ 0-3"},{"name":"time_used_sec","type":"numeric(5,1)","nullable":false,"default":"","keys":"","check":"(time_used_sec > 0) AND (time_used_sec <= 600)","description":"เวลาที่ใช้ (วินาที)"},{"name":"is_cleared","type":"boolean","nullable":false,"default":"false","keys":"","check":"","description":"ผ่านด่านหรือไม่ (ผ่านด่านต้องมีหัวใจอย่างน้อย 1)"},{"name":"played_at","type":"timestamp with time zone","nullable":false,"default":"now()","keys":"","check":"","description":"วันเวลาที่เล่น"}]}];
+</script>
+<script>
+/* =====================================================================
+   Bubble Rescue — core.js : ยูทิลิตี้ เสียง พื้นหลัง และการเชื่อมต่อฐานข้อมูล
+   ฐานข้อมูล 3 ตาราง: levels · players · scores (+ View v_leaderboard, v_player_stats)
+   ===================================================================== */
+'use strict';
+
+// ---------- ยูทิลิตี้ ----------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n || 0).toLocaleString('th-TH');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function timeAgo(ts) {
+  const d = (Date.now() - new Date(ts).getTime()) / 1000;
+  if (d < 60) return 'เมื่อสักครู่';
+  if (d < 3600) return Math.floor(d / 60) + ' นาทีที่แล้ว';
+  if (d < 86400) return Math.floor(d / 3600) + ' ชั่วโมงที่แล้ว';
+  if (d < 86400 * 30) return Math.floor(d / 86400) + ' วันที่แล้ว';
+  return new Date(ts).toLocaleDateString('th-TH');
+}
+const fmtDate = ts => ts ? new Date(ts).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } },
+  del(k) { try { localStorage.removeItem(k); } catch { } },
+};
+
+// ---------- เสียง (สังเคราะห์ด้วย Web Audio ไม่ใช้ไฟล์) ----------
+const Sound = {
+  ctx: null, muted: store.get('eea_muted', false),
+  ensure() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  tone(freq, dur, type = 'sine', vol = .12, slide = 0, delay = 0) {
+    if (this.muted || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  },
+  play(name) {
+    switch (name) {
+      case 'flap': this.tone(520, .09, 'triangle', .08, 260); break;
+      case 'jump': this.tone(380, .16, 'square', .05, 420); break;
+      case 'coin': this.tone(988, .07, 'square', .05); this.tone(1319, .14, 'square', .05, 0, .06); break;
+      case 'gem': [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, .12, 'triangle', .07, 0, i * .06)); break;
+      case 'point': this.tone(880, .08, 'sine', .07); this.tone(1175, .12, 'sine', .06, 0, .07); break;
+      case 'stomp': this.tone(220, .14, 'square', .07, -120); break;
+      case 'spring': this.tone(300, .3, 'triangle', .08, 900); break;
+      case 'hit': this.tone(180, .28, 'sawtooth', .08, -120); break;
+      case 'over': [523, 392, 330, 262].forEach((f, i) => this.tone(f, .2, 'triangle', .08, 0, i * .14)); break;
+      case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, .18, 'square', .05, 0, i * .11)); break;
+      case 'click': this.tone(660, .05, 'sine', .05); break;
+      case 'save': [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, .16, 'sine', .07, 0, i * .08)); break;
+    }
+  },
+  toggle() { this.muted = !this.muted; store.set('eea_muted', this.muted); return this.muted; }
+};
+
+// ---------- กลีบซากุระลอยในพื้นหลัง ----------
+const Petals = {
+  init() {
+    const cv = $('#petals'); if (!cv) return; const ctx = cv.getContext('2d');
+    let W, H, dpr; const ps = [];
+    const resize = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    resize(); addEventListener('resize', resize);
+    const N = innerWidth < 700 ? 16 : 30;
+    for (let i = 0; i < N; i++) ps.push({ x: Math.random() * W, y: Math.random() * H, s: 5 + Math.random() * 7, vy: 18 + Math.random() * 28, vx: 8 + Math.random() * 18, r: Math.random() * 6, vr: (Math.random() - .5) * 2, w: Math.random() * 6 });
+    let last = performance.now();
+    const loop = now => {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      ctx.clearRect(0, 0, W, H);
+      if (!document.body.classList.contains('playing')) for (const p of ps) {
+        p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.w += dt * 1.3) * 14) * dt; p.r += p.vr * dt;
+        if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W - 100; } if (p.x > W + 20) p.x = -20;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, .6 + .4 * Math.sin(p.w * 2));
+        ctx.fillStyle = 'rgba(255,170,200,.75)'; ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * .62, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,220,232,.9)'; ctx.beginPath(); ctx.ellipse(-p.s * .25, -p.s * .1, p.s * .45, p.s * .25, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+};
+
+
+// ---------- การตั้งค่าเซิร์ฟเวอร์ (config.js หรือกรอกในหน้า "ฐานข้อมูล") ----------
+const CONFIG = (() => {
+  const file = window.EEA_CONFIG || {};
+  const over = store.get('eea_server_override', null);
+  const url = ((over && over.url) || file.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const key = ((over && over.key) || file.SUPABASE_KEY || '').trim();
+  return { url, key, fromOverride: !!(over && over.url) };
+})();
+function keyKind(key) {
+  if (!key) return 'none';
+  if (key.startsWith('sb_publishable_')) return 'publishable';
+  if (key.startsWith('sb_secret_')) return 'secret';
+  if (key.startsWith('eyJ')) {
+    try { const p = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.role === 'anon' ? 'anon' : p.role === 'service_role' ? 'secret' : 'unknown'; } catch { return 'unknown'; }
+  }
+  return 'unknown';
+}
+
+// ---------- แปลงข้อผิดพลาดของ PostgreSQL เป็นข้อความภาษาไทย ----------
+const DB_ERR = {
+  '23505': 'ข้อมูลซ้ำ (UNIQUE) เช่น ชื่อผู้ใช้นี้มีอยู่แล้ว',
+  '23514': 'ข้อมูลไม่ผ่านเงื่อนไข (CHECK)',
+  '23503': 'อ้างอิงข้อมูลที่ไม่มีอยู่จริง (FOREIGN KEY)',
+  '23502': 'กรอกข้อมูลไม่ครบ (NOT NULL)',
+  '22001': 'ข้อความยาวเกินกำหนด',
+  '42501': 'ไม่มีสิทธิ์ทำรายการนี้',
+};
+function dbError(code, message) {
+  const e = new Error((DB_ERR[code] ? DB_ERR[code] + ' — ' : '') + message);
+  e.code = code; return e;
+}
+
+// =====================================================================
+//  ตัวเชื่อมต่อ 1 : Supabase (PostgreSQL) ผ่าน REST API — ใช้ fetch ธรรมดา
+//  GET = อ่าน · POST = เพิ่ม · PATCH = แก้ไข · DELETE = ลบ
+// =====================================================================
+const TABLE_ORDER = { levels: 'level_no', players: 'player_id', scores: 'score_id.desc', v_leaderboard: 'level_no,rank', v_player_stats: 'total_score.desc' };
+class SupabaseBackend {
+  constructor(url, key) { this.mode = 'supabase'; this.url = url; this.key = key; this.host = url.replace(/^https?:\/\//, ''); }
+  async req(method, path, body, prefer) {
+    const headers = { apikey: this.key, 'Content-Type': 'application/json' };
+    if (this.key.startsWith('eyJ')) headers.Authorization = 'Bearer ' + this.key; // anon key แบบเก่า
+    if (prefer) headers.Prefer = prefer;
+    let res;
+    try { res = await fetch(`${this.url}/rest/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
+    catch (e) { throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ (' + e.message + ')'); }
+    const txt = await res.text(); let data = null; try { data = txt ? JSON.parse(txt) : null; } catch { data = txt; }
+    if (!res.ok) throw dbError(data && data.code, (data && (data.message || data.hint)) || 'HTTP ' + res.status);
+    return { data, range: res.headers.get('content-range') };
+  }
+  async get(path) { return (await this.req('GET', path)).data; }
+  async init() { }
+
+  levels() { return this.get('levels?select=*&order=level_no'); }
+  async counts() {
+    const out = {};
+    for (const [t, pk] of [['levels', 'level_id'], ['players', 'player_id'], ['scores', 'score_id']]) {
+      const r = await this.req('GET', `${t}?select=${pk}&limit=1`, null, 'count=exact');
+      out[t] = Number((r.range || '').split('/')[1]) || 0;
+    }
+    return out;
+  }
+  leaderboard(slug, n = 10) { return this.get(`v_leaderboard?select=*&level_slug=eq.${encodeURIComponent(slug)}&order=rank,player_id&limit=${n}`); }
+  playerStats() { return this.get('v_player_stats?select=*&order=total_score.desc,player_id'); }
+  history(pid, n = 20) { return this.get(`scores?select=*&player_id=eq.${pid}&order=played_at.desc&limit=${n}`); }
+  findPlayer(username) { return this.get(`players?select=*&username=eq.${encodeURIComponent(username)}`); }
+  async createPlayer(f) { return (await this.req('POST', 'players', f, 'return=representation')).data[0]; }
+  async updatePlayer(id, f) { const r = (await this.req('PATCH', `players?player_id=eq.${id}`, f, 'return=representation')).data; if (!r.length) throw new Error('ไม่พบผู้เล่นนี้'); return r[0]; }
+  async deletePlayer(id) { const r = (await this.req('DELETE', `players?player_id=eq.${id}`, null, 'return=representation')).data; if (!r.length) throw new Error('ไม่พบผู้เล่นนี้'); return r[0]; }
+  async addScore(row) { return (await this.req('POST', 'scores', row, 'return=representation')).data[0]; }
+  async updateLevel(id, f) { return (await this.req('PATCH', `levels?level_id=eq.${id}`, f, 'return=representation')).data; }
+  table(name, n = 50) { return this.get(`${name}?select=*&order=${TABLE_ORDER[name]}&limit=${n}`); }
+}
+
+// =====================================================================
+//  ตัวเชื่อมต่อ 2 : โหมดเดโม — จำลองตารางเดียวกันในเบราว์เซอร์ (ยังไม่ได้ตั้งค่า Supabase)
+//  ตรวจเงื่อนไขเหมือนในฐานข้อมูล แต่ข้อมูลอยู่ในเครื่องนี้เท่านั้น
+// =====================================================================
+class LocalBackend {
+  constructor() { this.mode = 'local'; this.host = 'เบราว์เซอร์เครื่องนี้'; this.KEY = 'eea_bubble_simple_v3'; }
+  async init() { const s = store.get(this.KEY, null); if (s && s.v === 3) this.db = s; else this.reset(); }
+  reset() {
+    const S = window.EEA_SEED, now = Date.now(), H = 3600e3;
+    const db = { v: 3, seq: { levels: 0, players: 0, scores: 0 }, levels: [], players: [], scores: [] };
+    for (const l of S.levels) db.levels.push({ level_id: ++db.seq.levels, ...l });
+    for (const p of S.players) db.players.push({ player_id: ++db.seq.players, username: p.username, display_name: p.display_name, avatar: p.avatar, created_at: new Date(now - p.created_hours_ago * H).toISOString() });
+    for (const s of S.scores) db.scores.push({ score_id: ++db.seq.scores, player_id: db.players.find(p => p.username === s.username).player_id, level_id: db.levels.find(l => l.slug === s.level).level_id,
+      score: s.score, coins: s.coins, hearts_left: s.hearts_left, time_used_sec: s.time_used_sec, is_cleared: s.is_cleared, played_at: new Date(now - s.hours_ago * H).toISOString() });
+    this.db = db; this.save();
+  }
+  save() { store.set(this.KEY, this.db); }
+  async run(fn) { await sleep(20 + Math.random() * 40); return JSON.parse(JSON.stringify(fn())); }
+  // ---- View ----
+  _leader(levelId) {
+    const d = this.db, L = d.levels.find(l => l.level_id === levelId), by = new Map();
+    for (const s of d.scores.filter(s => s.level_id === levelId)) {
+      const b = by.get(s.player_id) || { best: -1, plays: 0, cleared: false };
+      by.set(s.player_id, { best: Math.max(b.best, s.score), plays: b.plays + 1, cleared: b.cleared || s.is_cleared });
+    }
+    const rows = [...by].map(([pid, b]) => { const p = d.players.find(x => x.player_id === pid); return { level_id: L.level_id, level_slug: L.slug, level_no: L.level_no, level_name: L.name_th, player_id: pid, username: p.username, display_name: p.display_name, avatar: p.avatar, best_score: b.best, plays: b.plays, cleared: b.cleared }; })
+      .sort((a, b) => b.best_score - a.best_score || a.player_id - b.player_id);
+    rows.forEach((r, i) => r.rank = i && r.best_score === rows[i - 1].best_score ? rows[i - 1].rank : i + 1);
+    return rows;
+  }
+  _stats() {
+    const d = this.db;
+    return d.players.map(p => {
+      const sc = d.scores.filter(s => s.player_id === p.player_id);
+      return { player_id: p.player_id, username: p.username, display_name: p.display_name, avatar: p.avatar, created_at: p.created_at, games_played: sc.length,
+        total_score: sc.reduce((a, s) => a + s.score, 0), best_score: sc.length ? Math.max(...sc.map(s => s.score)) : 0,
+        levels_cleared: new Set(sc.filter(s => s.is_cleared).map(s => s.level_id)).size, last_played_at: sc.length ? sc.map(s => s.played_at).sort().pop() : null };
+    }).sort((a, b) => b.total_score - a.total_score || a.player_id - b.player_id);
+  }
+  // ---- ตรวจเงื่อนไขเหมือน CHECK / UNIQUE / FOREIGN KEY ในฐานข้อมูล ----
+  _checkPlayer(p) {
+    if (!/^[a-z0-9_]{3,20}$/.test(p.username || '')) throw dbError('23514', 'new row for relation "players" violates check constraint "players_username_check"');
+    if (!String(p.display_name || '').trim()) throw dbError('23514', 'new row for relation "players" violates check constraint "players_display_name_check"');
+    if ([...String(p.display_name)].length > 40) throw dbError('22001', 'value too long for type character varying(40)');
+  }
+  _checkScore(s) {
+    const d = this.db, bad = c => { throw dbError('23514', `new row for relation "scores" violates check constraint "${c}"`); };
+    if (!d.players.some(p => p.player_id === s.player_id)) throw dbError('23503', 'insert or update on table "scores" violates foreign key constraint "scores_player_id_fkey"');
+    if (!d.levels.some(l => l.level_id === s.level_id)) throw dbError('23503', 'insert or update on table "scores" violates foreign key constraint "scores_level_id_fkey"');
+    if (!(Number.isInteger(s.score) && s.score >= 0 && s.score <= 20000)) bad('scores_score_check');
+    if (!(s.coins >= 0 && s.coins <= 100)) bad('scores_coins_check');
+    if (!(s.hearts_left >= 0 && s.hearts_left <= 3)) bad('scores_hearts_left_check');
+    if (!(s.time_used_sec > 0 && s.time_used_sec <= 600)) bad('scores_time_used_sec_check');
+    if (s.is_cleared && s.hearts_left < 1) bad('chk_cleared_has_heart');
+  }
+  // ---- API (ชื่อเดียวกับ SupabaseBackend) ----
+  levels() { return this.run(() => [...this.db.levels].sort((a, b) => a.level_no - b.level_no)); }
+  counts() { return this.run(() => ({ levels: this.db.levels.length, players: this.db.players.length, scores: this.db.scores.length })); }
+  leaderboard(slug, n = 10) { return this.run(() => { const L = this.db.levels.find(l => l.slug === slug); return L ? this._leader(L.level_id).slice(0, n) : []; }); }
+  playerStats() { return this.run(() => this._stats()); }
+  history(pid, n = 20) { return this.run(() => this.db.scores.filter(s => s.player_id === pid).sort((a, b) => b.played_at.localeCompare(a.played_at)).slice(0, n)); }
+  findPlayer(username) { return this.run(() => this.db.players.filter(p => p.username === username)); }
+  createPlayer(f) {
+    return this.run(() => {
+      const p = { username: f.username, display_name: String(f.display_name ?? '').trim(), avatar: f.avatar || '🦊' };
+      this._checkPlayer(p);
+      if (this.db.players.some(x => x.username === p.username)) throw dbError('23505', 'duplicate key value violates unique constraint "players_username_key"');
+      const row = { player_id: ++this.db.seq.players, ...p, created_at: new Date().toISOString() };
+      this.db.players.push(row); this.save(); return row;
+    });
+  }
+  updatePlayer(id, f) {
+    return this.run(() => {
+      if (Object.keys(f).some(k => !['display_name', 'avatar'].includes(k))) throw dbError('42501', 'permission denied for table players');
+      const p = this.db.players.find(x => x.player_id === id); if (!p) throw new Error('ไม่พบผู้เล่นนี้');
+      const next = { ...p, ...f }; this._checkPlayer(next); Object.assign(p, f); this.save(); return p;
+    });
+  }
+  deletePlayer(id) {
+    return this.run(() => {
+      const p = this.db.players.find(x => x.player_id === id); if (!p) throw new Error('ไม่พบผู้เล่นนี้');
+      this.db.players = this.db.players.filter(x => x.player_id !== id);
+      this.db.scores = this.db.scores.filter(s => s.player_id !== id); // ON DELETE CASCADE
+      this.save(); return p;
+    });
+  }
+  addScore(row) {
+    return this.run(() => {
+      const s = { coins: 0, hearts_left: 0, is_cleared: false, ...row }; this._checkScore(s);
+      const r = { score_id: ++this.db.seq.scores, ...s, played_at: new Date().toISOString() };
+      this.db.scores.push(r); this.save(); return r;
+    });
+  }
+  updateLevel() { return this.run(() => { throw dbError('42501', 'permission denied for table levels'); }); }
+  table(name, n = 50) {
+    return this.run(() => ({
+      levels: () => [...this.db.levels].sort((a, b) => a.level_no - b.level_no),
+      players: () => [...this.db.players],
+      scores: () => [...this.db.scores].reverse(),
+      v_leaderboard: () => [...this.db.levels].sort((a, b) => a.level_no - b.level_no).flatMap(l => this._leader(l.level_id)),
+      v_player_stats: () => this._stats(),
+    })[name]().slice(0, n));
+  }
+}
+
+function createBackend() {
+  if (CONFIG.url && CONFIG.key) {
+    if (keyKind(CONFIG.key) === 'secret') return { blocked: 'secret' };
+    return new SupabaseBackend(CONFIG.url, CONFIG.key);
+  }
+  return new LocalBackend();
+}
+
+
+/* =====================================================================
+   Bubble Rescue — levels.js : ออกแบบด่าน 1 ด่าน + ธีม + สูตรคะแนน
+   (ไฟล์นี้ใช้ได้ทั้งในเบราว์เซอร์และ Node — ไม่มีโค้ดวาดภาพ)
+   ===================================================================== */
+'use strict';
+const LEVEL_DEFS = {
+  meadow: {
+    no: 1, slug: 'meadow', name: 'Sakura Meadow', name_th: 'ทุ่งซากุระ', icon: '🌸', theme: 'day', cols: 150, time: 150, slimeSpeed: 55, difficulty: 1, minClear: 12, color: '#ff8fb8',
+    description: 'ด่านผจญภัยท่ามกลางทุ่งซากุระ วิ่ง กระโดด หลบมอนสเตอร์ และใช้สปริงเก็บเพชรเพื่อช่วยเพื่อนในฟองสบู่',
+    build(L) {
+      L.ground(0, 22); L.coins(7, 8, 4); L.slime(15); L.plat(17, 7, 3); L.coins(17, 6, 3);
+      L.coins(23, 7, 3); L.ground(26, 44); L.plat(29, 7, 4); L.coins(29, 6, 4);
+      L.col(36, 9); L.col(37, 8); L.col(38, 8); L.slime(41); L.coins(36, 7, 1); L.coins(37, 6, 2);
+      L.ground(45, 58); L.spikes(47, 50); L.plat(46, 6, 5); L.coins(46, 5, 5);
+      L.item('spring', 54, 9); L.item('gem', 54, 2); L.coins(56, 8, 2); L.item('flag', 57, 9);
+      L.plat(60, 8, 5); L.coins(60, 7, 5); L.plat(65, 7, 4); L.coins(65, 6, 4);
+      L.ground(70, 89); L.slime(78); L.slime(85);
+      L.col(86, 9); L.col(87, 8); L.col(88, 7); L.col(89, 6); L.plat(90, 6, 6); L.coins(90, 5, 6); L.item('gem', 97, 3);
+      L.ground(100, 124); L.item('flag', 101, 9); L.slime(105); L.slime(111); L.slime(117); L.coins(103, 8, 8, 2);
+      L.plat(108, 6, 4); L.coins(108, 5, 4); L.plat(115, 6, 4); L.coins(115, 5, 4);
+      L.coins(125, 7, 3); L.ground(128, 149); L.col(131, 8); L.item('gem', 131, 6);
+      L.col(149, 0); L.goal(142);
+    }
+  }
+};
+const LEVEL_ORDER = ['meadow'];
+
+// สร้างข้อมูลด่าน (ตาราง tile, ไอเท็ม, ศัตรู) จากคำนิยาม
+function buildLevelData(def, T = 45) {
+  const C = def.cols, R = 12, g = Array.from({ length: R }, () => new Array(C).fill(0)); // 0 ว่าง 1 ดิน 2 แท่น 3 หนาม
+  const items = [], enemies = []; let goal = null;
+  const L = {
+    ground(a, b, top = 10) { for (let c = a; c <= b; c++) for (let r = top; r < R; r++) g[r][c] = 1; },
+    plat(c, r, n) { for (let i = 0; i < n; i++) g[r][c + i] = 2; },
+    col(c, top) { for (let r = top; r < R; r++) g[r][c] = 1; },
+    spikes(a, b, row = 9) { for (let c = a; c <= b; c++) g[row][c] = 3; },
+    coins(c, r, n, step = 1) { for (let i = 0; i < n; i++) items.push({ t: 'coin', c: c + i * step, r }); },
+    item(t, c, r) { items.push({ t, c, r }); },
+    slime(c, r = 9) { enemies.push({ x: c * T + 4, y: (r + 1) * T - 30, w: 38, h: 30, vx: -def.slimeSpeed, alive: true, sq: 0, ph: (c * 1.7) % 6 }); },
+    goal(c) { goal = { x: c * T + T / 2, y: 8.1 * T, r: 60 }; },
+  };
+  def.build(L);
+  return { grid: g, items, enemies, goal, cols: C, rows: R, T,
+    totals: { coins: items.filter(i => i.t === 'coin').length, gems: items.filter(i => i.t === 'gem').length, enemies: enemies.length } };
+}
+// สูตรคะแนนของเกม (คำนวณในหน้าเว็บ แล้วบันทึกลงตาราง scores)
+function calcScore(r, timeLimit) {
+  let s = r.coins * 50 + r.enemies * 100 + r.gems * 250;
+  if (r.cleared) s += 3000 + Math.floor(Math.max(0, timeLimit - r.time)) * 20 + r.hearts * 500;
+  return s;
+}
+if (typeof module !== 'undefined') module.exports = { LEVEL_DEFS, LEVEL_ORDER, buildLevelData, calcScore };
+
+
+/* =====================================================================
+   EEA Arcade — engine.js : โครงเกมกลาง (ลูปเกม อินพุต อนุภาค ตัวช่วยวาด)
+   ===================================================================== */
+'use strict';
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const hash1 = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+function rrect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function hex2rgb(h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function mixColor(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
+function outlined(ctx, text, x, y, size, fill = '#fff', stroke = '#4a2c12', align = 'center', weight = 700) {
+  ctx.save(); ctx.font = `${weight} ${size}px Mali, Kanit, Tahoma, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(4, size / 6); ctx.strokeStyle = stroke; ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill; ctx.fillText(text, x, y); ctx.restore();
+}
+function drawCloud(ctx, x, y, s, a = 1) {
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(x, y, 22 * s, 0, TAU); ctx.arc(x + 26 * s, y - 12 * s, 28 * s, 0, TAU); ctx.arc(x + 56 * s, y - 2 * s, 22 * s, 0, TAU);
+  ctx.arc(x + 30 * s, y + 8 * s, 22 * s, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(190,220,250,.35)'; ctx.beginPath(); ctx.ellipse(x + 28 * s, y + 16 * s, 46 * s, 8 * s, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawSakuraTree(ctx, x, y, s, seed) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = '#8a5a3c'; ctx.lineCap = 'round';
+  ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-4, -30, 2, -58); ctx.stroke();
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(1, -40); ctx.quadraticCurveTo(16, -52, 22, -66); ctx.moveTo(0, -46); ctx.quadraticCurveTo(-14, -56, -20, -64); ctx.stroke();
+  const cols = ['#ffb3cc', '#ffc7da', '#ff9dbf', '#ffd6e4'];
+  const blobs = [[-22, -70, 22], [2, -84, 26], [24, -70, 22], [-8, -62, 18], [14, -60, 18], [-30, -58, 14], [32, -58, 13]];
+  blobs.forEach((b, i) => { ctx.fillStyle = cols[(i + Math.floor(seed * 4)) % 4]; ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, TAU); ctx.fill(); });
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(-26 + hash1(seed * 9 + i) * 52, -92 + hash1(seed * 7 + i) * 38, 2.2, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function drawRoundTree(ctx, x, y, s, c1 = '#69c27a', c2 = '#88d68f') {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#9a6a48'; rrect(ctx, -5, -34, 10, 34, 4); ctx.fill();
+  ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(0, -52, 26, 0, TAU); ctx.arc(-16, -40, 18, 0, TAU); ctx.arc(16, -40, 18, 0, TAU); ctx.fill();
+  ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(-6, -60, 12, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawFlower(ctx, x, y, r, petal = '#ff8fb8', center = '#ffd84d') {
+  ctx.fillStyle = petal;
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, r * .75, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = center; ctx.beginPath(); ctx.arc(x, y, r * .6, 0, TAU); ctx.fill();
+}
+function drawStar(ctx, x, y, r, rot = 0) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = rot - Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .48 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath();
+}
+function drawHeart(ctx, x, y, s, full = true) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-14, -4, -8, -16, 0, -8); ctx.bezierCurveTo(8, -16, 14, -4, 0, 6); ctx.closePath();
+  ctx.fillStyle = full ? '#ff5d7a' : 'rgba(255,255,255,.55)'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = '#4a2c12'; ctx.stroke();
+  if (full) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-5, -6, 2.6, 1.8, -.6, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function circleRect(cx, cy, r, x, y, w, h) {
+  const nx = clamp(cx, x, x + w), ny = clamp(cy, y, y + h);
+  return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+}
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// ---------------------------------------------------------------------
+class GameBase {
+  constructor(canvas, hooks = {}) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d');
+    this.W = 960; this.H = 540; this.hooks = hooks; this.demo = !!hooks.demo; this.best = hooks.best || 0;
+    this.state = this.demo ? 'demo' : 'ready';
+    this.time = 0; this.elapsed = 0; this.shake = 0; this.flash = 0; this.held = {}; this.parts = []; this.floaters = [];
+    this._frame = this._frame.bind(this); this._last = performance.now();
+    this.resize(); this.reset();
+    this._onResize = () => this.resize(); addEventListener('resize', this._onResize);
+    this._raf = requestAnimationFrame(this._frame);
+  }
+  resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1) * (this.demo ? .7 : 1);
+    this.dpr = dpr; this.cv.width = Math.round(this.W * dpr); this.cv.height = Math.round(this.H * dpr);
+  }
+  destroy() { cancelAnimationFrame(this._raf); removeEventListener('resize', this._onResize); this.dead = true; }
+  _frame(now) {
+    if (this.dead) return;
+    const dt = Math.min(1 / 30, (now - this._last) / 1000); this._last = now; this.time += dt;
+    if (this.state === 'playing') { this.elapsed += dt; this.update(dt); }
+    else if (this.state === 'demo') this.update(dt);
+    else if (this.state === 'dying' || this.state === 'win') this.updateEnd(dt);
+    else if (this.state === 'ready') this.idle && this.idle(dt);
+    this.shake = Math.max(0, this.shake - dt * 30); this.flash = Math.max(0, this.flash - dt * 2.5);
+    this._updParts(dt);
+    const c = this.ctx; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.save();
+    if (this.shake > 0) c.translate(rand(-this.shake, this.shake), rand(-this.shake, this.shake));
+    this.render(c);
+    this._drawParts(c);
+    c.restore();
+    if (!this.demo) this.hud(c);
+    if (this.flash > 0) { c.fillStyle = `rgba(255,255,255,${this.flash * .6})`; c.fillRect(0, 0, this.W, this.H); }
+    if (this.state === 'ready') this.panel(c, this.meta.title, this.meta.hint1, this.meta.hint2);
+    if (this.state === 'paused') this.panel(c, 'หยุดชั่วคราว', 'แตะหน้าจอ หรือกด Space เพื่อเล่นต่อ', '');
+    this._raf = requestAnimationFrame(this._frame);
+  }
+  panel(c, title, l1, l2) {
+    c.save(); c.fillStyle = 'rgba(25,40,70,.28)'; c.fillRect(0, 0, this.W, this.H);
+    const w = 560, h = l2 ? 220 : 190, x = (this.W - w) / 2, y = (this.H - h) / 2 - 10, bob = Math.sin(this.time * 3) * 4;
+    c.shadowColor = 'rgba(20,40,80,.35)'; c.shadowBlur = 30; c.shadowOffsetY = 10;
+    c.fillStyle = 'rgba(255,255,255,.95)'; rrect(c, x, y + bob, w, h, 30); c.fill(); c.shadowColor = 'transparent';
+    outlined(c, title, this.W / 2, y + 62 + bob, 52, '#f8b445');
+    c.fillStyle = '#2c3548'; c.font = '600 22px Mali, Tahoma, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(l1, this.W / 2, y + 122 + bob);
+    if (l2) { c.fillStyle = '#6d7891'; c.font = '500 18px Mali, Tahoma, sans-serif'; c.fillText(l2, this.W / 2, y + 158 + bob); }
+    const pulse = .6 + .4 * Math.sin(this.time * 5);
+    c.globalAlpha = pulse; c.fillStyle = '#3f9fe6'; c.font = '700 17px Mali, Tahoma, sans-serif';
+    c.fillText(this.state === 'paused' ? '▶ เล่นต่อ' : '▶ แตะเพื่อเริ่มเกม', this.W / 2, y + h - 26 + bob);
+    c.restore();
+  }
+  // ---------- อินพุต ----------
+  press(a) {
+    if (this.demo) return;
+    Sound.ensure(); this.held[a] = true;
+    if (this.state === 'ready') { if (a !== 'down') { this.state = 'playing'; this.elapsed = 0; this.onStart && this.onStart(); } return; }
+    if (this.state === 'paused') { if (a === 'jump' || a === 'start') this.state = 'playing'; return; }
+    if (this.state === 'playing') this.onPress && this.onPress(a);
+  }
+  release(a) { this.held[a] = false; this.onRelease && this.onRelease(a); }
+  pause() { if (this.state === 'playing') { this.state = 'paused'; this.held = {}; } }
+  restart() { this.parts = []; this.floaters = []; this.held = {}; this.shake = 0; this.flash = 0; this.elapsed = 0; this.reset(); this.state = 'ready'; }
+  finish(result) { if (this.state === 'over') return; this.state = 'over'; this.hooks.onOver && this.hooks.onOver(result); }
+  // ---------- อนุภาค ----------
+  burst(x, y, n, o = {}) {
+    for (let i = 0; i < n; i++) {
+      const a = o.angle !== undefined ? o.angle + rand(-o.spread || -1, o.spread || 1) : rand(0, TAU), sp = rand(o.min || 60, o.max || 220);
+      this.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(.4, o.life || .9), t: 0, size: rand(o.s1 || 3, o.s2 || 7), color: Array.isArray(o.color) ? o.color[i % o.color.length] : (o.color || '#fff'), g: o.g ?? 400, shape: o.shape || 'circle', rot: rand(0, TAU), vr: rand(-8, 8), world: o.world });
+    }
+  }
+  floatText(text, x, y, color = '#fff', size = 26) { this.floaters.push({ text, x, y, color, size, t: 0 }); }
+  _updParts(dt) {
+    for (const p of this.parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
+    this.parts = this.parts.filter(p => p.t < p.life);
+    for (const f of this.floaters) f.t += dt;
+    this.floaters = this.floaters.filter(f => f.t < 1);
+  }
+  _drawParts(c) {
+    const ox = this.camX || 0;
+    for (const p of this.parts) {
+      const a = 1 - p.t / p.life; c.globalAlpha = a; c.fillStyle = p.color; const x = p.world ? p.x - ox : p.x;
+      if (p.shape === 'star') { drawStar(c, x, p.y, p.size, p.rot); c.fill(); }
+      else if (p.shape === 'petal') { c.save(); c.translate(x, p.y); c.rotate(p.rot); c.beginPath(); c.ellipse(0, 0, p.size, p.size * .55, 0, 0, TAU); c.fill(); c.restore(); }
+      else if (p.shape === 'rect') { c.save(); c.translate(x, p.y); c.rotate(p.rot); c.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); c.restore(); }
+      else { c.beginPath(); c.arc(x, p.y, p.size * (0.4 + a * .6), 0, TAU); c.fill(); }
+    }
+    c.globalAlpha = 1;
+    for (const f of this.floaters) { c.globalAlpha = 1 - f.t; outlined(c, f.text, f.x - (f.world ? ox : 0), f.y - f.t * 50, f.size, f.color); }
+    c.globalAlpha = 1;
+  }
+  hudPill(c, x, y, w, icon, text, align = 'left') {
+    c.save(); c.fillStyle = 'rgba(255,255,255,.88)'; rrect(c, x, y, w, 42, 21); c.fill();
+    c.font = '24px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(icon, x + 10, y + 22);
+    c.fillStyle = '#2c3548'; c.font = '700 21px Mali, Tahoma, sans-serif'; c.fillText(text, x + 44, y + 22); c.restore();
+  }
+}
+
+
+/* =====================================================================
+   Bubble Rescue — จิ้งจอกน้อยไปช่วยลูกเจี๊ยบในฟองสบู่ (แนว Platformer) · 3 ด่าน 3 ธีม
+   ===================================================================== */
+'use strict';
+const THEMES = {
+  day: { sky: ['#86d3ff', '#d4f1ff', '#fff1f6'], sun: { x: 150, y: 80, core: '#fffbe0', glow: '255,250,210' }, cloudA: .95,
+    mtn: ['#c6cbf7', '#b5bdf2'], snow: '#ffffff', hill: '#a7e0a0', trees: 'sakura',
+    grass: ['#7fd36e', '#62bf55', '#a8ec92'], dirt: ['#dca46b', '#c68a52'], brick: ['#ffd5e4', '#f2a9c4', '#c56f93'], flowers: true },
+  sunset: { sky: ['#5b4fb0', '#ff8f6b', '#ffd29a'], sun: { x: 720, y: 318, core: '#ffd58a', glow: '255,170,110' }, cloudA: .55,
+    mtn: ['#a86a8f', '#93597f'], snow: null, hill: '#d89a68', trees: 'autumn',
+    grass: ['#a4cf5c', '#86b447', '#cdeb8f'], dirt: ['#cf8c5c', '#ad6d43'], brick: ['#ffdcbf', '#f3b07f', '#c27247'], flowers: true },
+  night: { sky: ['#0f1538', '#26306b', '#4a3f80'], sun: null, moon: { x: 780, y: 92 }, stars: true, cloudA: .16,
+    mtn: ['#2c3366', '#232a57'], snow: '#c9d4ff', hill: '#1f3b55', trees: 'night',
+    grass: ['#3ea06a', '#2c7f55', '#79d8a3'], dirt: ['#5f527f', '#4b4068'], brick: ['#a7b0ff', '#7f88ea', '#4b52a8'], flowers: false, fireflies: true },
+};
+class BubbleGame extends GameBase {
+  get meta() { const d = this.def; return { slug: d.slug, title: `ด่าน ${d.no} · ${d.name_th}`, hint1: '← → เดิน · Space / ↑ กระโดด (กดค้างกระโดดสูง)', hint2: 'เหยียบสไลม์ เก็บเหรียญ 🪙 เพชร 💎 แล้วไปช่วยลูกเจี๊ยบท้ายด่าน!' }; }
+  reset() {
+    this.def = LEVEL_DEFS[this.hooks.level] || LEVEL_DEFS.meadow; this.theme = THEMES[this.def.theme];
+    const d = buildLevelData(this.def); this.T = d.T;
+    Object.assign(this, { grid: d.grid, items: d.items, enemies: d.enemies, goal: d.goal, C: d.cols, R: d.rows, levelW: d.cols * d.T, totals: d.totals });
+    this.makeTiles();
+    const T = this.T;
+    this.p = { x: 3 * T, y: 9 * T - 40, w: 28, h: 40, vx: 0, vy: 0, ground: false, face: 1, coyote: 0, buf: 0, hurt: 0, run: 0 };
+    this.spawnPt = { x: 3 * T, y: 9 * T - 40 };
+    this.camX = 0; this.hearts = 3; this.coins = 0; this.gems = 0; this.stomps = 0; this.timeLeft = this.def.time; this.endT = 0; this.rescued = false;
+    this.stars = Array.from({ length: 60 }, (_, i) => ({ x: hash1(i) * 960, y: hash1(i + 70) * 280, r: .7 + hash1(i + 9) * 1.5 }));
+  }
+  result() { return { coins: this.coins, gems: this.gems, enemies: this.stomps, hearts: this.rescued ? this.hearts : (this.hearts > 0 ? this.hearts : 0), time: +this.elapsed.toFixed(1), cleared: this.rescued }; }
+  get score() { return calcScore(this.result(), this.def.time); }
+  solid(c, r) { if (c < 0) return true; if (c >= this.C || r < 0) return false; if (r >= this.R) return false; const v = this.grid[r][c]; return v === 1 || v === 2; }
+  makeTiles() {
+    const key = this.def.theme; BubbleGame.cache = BubbleGame.cache || {};
+    if (BubbleGame.cache[key]) return Object.assign(this, BubbleGame.cache[key]);
+    const th = this.theme, T = 45, S = 2, mk = draw => { const cv = document.createElement('canvas'); cv.width = cv.height = T * S; const c = cv.getContext('2d'); c.scale(S, S); draw(c); return cv; };
+    const dirt = c => {
+      const g = c.createLinearGradient(0, 0, 0, T); g.addColorStop(0, th.dirt[0]); g.addColorStop(1, th.dirt[1]); c.fillStyle = g; c.fillRect(0, 0, T, T);
+      c.fillStyle = 'rgba(60,30,20,.22)'; [[8, 12], [30, 8], [20, 28], [38, 34], [6, 38]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, 3.5, 2.5, 0, 0, TAU); c.fill(); });
+      c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, 0, T, 2);
+    };
+    const tiles = {};
+    tiles.tDirt = mk(dirt);
+    tiles.tGrass = mk(c => {
+      dirt(c); c.fillStyle = th.grass[0]; c.fillRect(0, 0, T, 13);
+      c.fillStyle = th.grass[1]; for (let x = 0; x < T; x += 15) { c.beginPath(); c.arc(x + 7.5, 13, 7.5, 0, Math.PI); c.fill(); }
+      c.fillStyle = th.grass[2]; c.fillRect(0, 0, T, 3.5);
+    });
+    tiles.tBrick = mk(c => {
+      const g = c.createLinearGradient(0, 0, 0, T); g.addColorStop(0, th.brick[0]); g.addColorStop(1, th.brick[1]); c.fillStyle = g; rrect(c, 1, 1, T - 2, T - 2, 8); c.fill();
+      c.strokeStyle = th.brick[2]; c.lineWidth = 2.5; rrect(c, 1.5, 1.5, T - 3, T - 3, 8); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.7)'; rrect(c, 6, 5, T - 12, 5, 3); c.fill();
+      c.strokeStyle = th.brick[2]; c.globalAlpha = .45; c.lineWidth = 2; c.beginPath(); c.moveTo(4, T / 2 + 2); c.lineTo(T - 4, T / 2 + 2); c.moveTo(T / 2, T / 2 + 2); c.lineTo(T / 2, T - 4); c.stroke(); c.globalAlpha = 1;
+    });
+    tiles.tSpike = mk(c => {
+      for (let i = 0; i < 3; i++) {
+        const x = i * 15; const g = c.createLinearGradient(x, 0, x + 15, 0); g.addColorStop(0, '#e9f0fb'); g.addColorStop(1, '#9fb0cc');
+        c.fillStyle = g; c.beginPath(); c.moveTo(x + 1, T); c.lineTo(x + 7.5, T * .42); c.lineTo(x + 14, T); c.fill();
+        c.strokeStyle = '#6d7fa0'; c.lineWidth = 1.6; c.stroke();
+      }
+    });
+    BubbleGame.cache[key] = tiles; Object.assign(this, tiles);
+  }
+  // ---------------- อินพุต ----------------
+  onStart() { }
+  onPress(a) { if (a === 'jump') this.p.buf = .14; }
+  idle(dt) { this.p.run += dt * 3; }
+  // ---------------- ฟิสิกส์ ----------------
+  update(dt) {
+    const p = this.p, T = this.T;
+    if (this.demo) { this.camX = (Math.sin(this.time * .12 - 1.2) * .5 + .5) * (this.levelW - this.W); this.animWorld(dt); return; }
+    this.timeLeft = this.def.time - this.elapsed;
+    if (this.timeLeft <= 0) { this.timeLeft = 0; return this.die('หมดเวลา!'); }
+    const dir = (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0);
+    const acc = p.ground ? 2300 : 1500, target = dir * 290;
+    if (dir) { p.face = dir; p.vx += clamp(target - p.vx, -acc * dt, acc * dt); }
+    else { const f = (p.ground ? 2200 : 700) * dt; p.vx = Math.abs(p.vx) <= f ? 0 : p.vx - Math.sign(p.vx) * f; }
+    p.coyote = p.ground ? .1 : Math.max(0, p.coyote - dt); p.buf = Math.max(0, p.buf - dt);
+    if (p.buf > 0 && p.coyote > 0) { p.vy = -720; p.buf = 0; p.coyote = 0; p.ground = false; Sound.play('jump'); }
+    const grav = 1900 * (p.vy < 0 && this.held.jump ? .56 : 1);
+    p.vy = Math.min(950, p.vy + grav * dt);
+    // แกน X
+    p.x += p.vx * dt; this.collide(p, 'x');
+    // แกน Y
+    p.y += p.vy * dt; p.ground = false; this.collide(p, 'y');
+    if (p.y < -140) { p.y = -140; p.vy = Math.max(0, p.vy); }
+    if (p.ground && Math.abs(p.vx) > 20) p.run += dt * Math.abs(p.vx) / 22;
+    p.hurt = Math.max(0, p.hurt - dt);
+    // หนาม
+    const c0 = Math.floor(p.x / T), c1 = Math.floor((p.x + p.w) / T), r0 = Math.floor(p.y / T), r1 = Math.floor((p.y + p.h - 1) / T);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r >= 0 && r < this.R && this.grid[r]?.[c] === 3 && overlap(p, { x: c * T + 6, y: r * T + T * .5, w: T - 12, h: T * .5 })) this.hurt(-p.face);
+    // ตกหลุม
+    if (p.y > this.R * T + 80) { this.hurt(0, true); if (this.state !== 'playing') return; }
+    // ไอเท็ม
+    for (const it of this.items) {
+      if (it.got) continue;
+      const ix = it.c * T + T / 2, iy = it.r * T + T / 2;
+      if (it.t === 'coin' && overlap(p, { x: ix - 12, y: iy - 12, w: 24, h: 24 })) { it.got = true; this.coins++; Sound.play('coin'); this.burst(ix, iy, 8, { color: ['#ffe066', '#fff'], shape: 'star', g: 120, life: .5, s1: 3, s2: 6, world: true }); }
+      else if (it.t === 'gem' && overlap(p, { x: ix - 16, y: iy - 16, w: 32, h: 32 })) { it.got = true; this.gems++; Sound.play('gem'); this.floatText('+250', ix, iy - 20, '#9ef0ff', 30); this.floaters[this.floaters.length - 1].world = true; this.burst(ix, iy, 18, { color: ['#7ee8ff', '#fff', '#c3a6ff'], shape: 'star', g: 60, life: .9, world: true }); }
+      else if (it.t === 'spring' && p.vy > 0 && overlap(p, { x: it.c * T + 6, y: it.r * T + T - 22, w: T - 12, h: 22 })) { p.vy = -1180; p.y = it.r * T + T - 22 - p.h; it.anim = .3; Sound.play('spring'); }
+      else if (it.t === 'flag' && !it.got && p.x > it.c * T) { it.got = true; this.spawnPt = { x: it.c * T, y: it.r * T + T - 40 }; Sound.play('point'); this.floatText('จุดเช็กพอยต์!', it.c * T + 20, it.r * T - 50, '#b6ffb0', 26); this.floaters[this.floaters.length - 1].world = true; }
+    }
+    // สไลม์
+    this.animWorld(dt);
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      if (overlap(p, e)) {
+        if (p.vy > 60 && p.y + p.h - e.y < 22) {
+          e.alive = false; e.sq = .5; this.stomps++; p.vy = this.held.jump ? -640 : -470; Sound.play('stomp');
+          this.floatText('+100', e.x + 19, e.y - 10, '#fff', 26); this.floaters[this.floaters.length - 1].world = true;
+          this.burst(e.x + 19, e.y + 20, 10, { color: ['#7fe0d4', '#c9fff7'], g: 500, life: .6, world: true });
+        } else if (p.hurt <= 0) this.hurt(p.x + p.w / 2 < e.x + e.w / 2 ? -1 : 1);
+      }
+    }
+    // เส้นชัย
+    const gx = this.goal.x, gy = this.goal.y;
+    if ((p.x + p.w / 2 - gx) ** 2 + (p.y + p.h / 2 - gy) ** 2 < (this.goal.r + 10) ** 2) return this.win();
+    // กล้อง
+    this.camX = clamp(lerp(this.camX, p.x - this.W * .38, Math.min(1, dt * 6)), 0, this.levelW - this.W);
+  }
+  animWorld(dt) {
+    const T = this.T;
+    for (const e of this.enemies) {
+      e.ph += dt * 6; if (e.sq > 0) e.sq -= dt;
+      if (!e.alive) continue;
+      e.x += e.vx * dt;
+      const ahead = e.vx < 0 ? Math.floor(e.x / T) : Math.floor((e.x + e.w) / T), row = Math.floor((e.y + e.h - 2) / T), below = row + 1;
+      if (this.solid(ahead, row) || !this.solid(ahead, below) || this.grid[row]?.[ahead] === 3) { e.vx *= -1; e.x += e.vx * dt * 2; }
+    }
+    for (const it of this.items) if (it.anim > 0) it.anim -= dt;
+  }
+  collide(p, axis) {
+    const T = this.T;
+    const c0 = Math.floor(p.x / T), c1 = Math.floor((p.x + p.w - .01) / T), r0 = Math.floor(p.y / T), r1 = Math.floor((p.y + p.h - .01) / T);
+    let hit = null;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (!this.solid(c, r)) continue;
+      if (axis === 'x') { if (p.vx > 0) hit = hit === null ? c : Math.min(hit, c); else if (p.vx < 0) hit = hit === null ? c : Math.max(hit, c); }
+      else { if (p.vy > 0) hit = hit === null ? r : Math.min(hit, r); else if (p.vy < 0) hit = hit === null ? r : Math.max(hit, r); }
+    }
+    if (hit === null) return;
+    if (axis === 'x') { p.x = p.vx > 0 ? hit * T - p.w : (hit + 1) * T; p.vx = 0; }
+    else { if (p.vy > 0) { p.y = hit * T - p.h; p.ground = true; } else p.y = (hit + 1) * T; p.vy = 0; }
+  }
+  hurt(dir, fell = false) {
+    const p = this.p;
+    if (!fell && p.hurt > 0) return;
+    this.hearts--; this.shake = 10; this.flash = .6; Sound.play('hit');
+    if (this.hearts <= 0) return this.die(fell ? 'ตกหลุม!' : 'โดนโจมตี!');
+    if (fell) { p.x = this.spawnPt.x; p.y = this.spawnPt.y; p.vx = 0; p.vy = 0; this.camX = clamp(p.x - this.W * .38, 0, this.levelW - this.W); }
+    else { p.vx = dir * 260; p.vy = -380; }
+    p.hurt = 1.5;
+  }
+  die(reason) { this.state = 'dying'; this.endT = 0; this.reason = reason; this.p.vy = -500; this.flash = 1; if (reason !== 'หมดเวลา!') this.hearts = 0; }
+  win() {
+    this.state = 'win'; this.endT = 0; this.rescued = true; Sound.play('win');
+    this.burst(this.goal.x, this.goal.y, 40, { color: ['#bdf3ff', '#fff', '#ffc2dc', '#ffe066'], shape: 'star', min: 100, max: 360, g: 300, life: 1.4, world: true });
+    this.burst(this.goal.x, this.goal.y, 30, { color: ['#ff8fb8', '#7b8cff', '#4fbf85', '#ffd84d'], shape: 'rect', min: 150, max: 420, g: 500, life: 1.8, world: true });
+  }
+  updateEnd(dt) {
+    this.endT += dt; const p = this.p;
+    if (this.state === 'dying') { p.vy += 1500 * dt; p.y += p.vy * dt; }
+    else { this.animWorld(dt); if (Math.random() < dt * 8) this.burst(this.goal.x + rand(-160, 160), rand(40, 200), 6, { color: ['#ff8fb8', '#7b8cff', '#4fbf85', '#ffd84d'], shape: 'rect', min: 30, max: 120, g: 200, life: 1.5, world: true }); }
+    if (this.endT > (this.state === 'win' ? 2.4 : 1.2)) {
+      Sound.play(this.rescued ? 'ach' : 'over');
+      const r = this.result(); this.finish({ ...r, score: calcScore(r, this.def.time), level: this.def.slug });
+    }
+  }
+  // ---------------- วาดฉาก ----------------
+  render(c) {
+    const W = this.W, H = this.H, cx = this.camX, T = this.T, th = this.theme;
+    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.sky[0]); g.addColorStop(.62, th.sky[1]); g.addColorStop(1, th.sky[2]);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    if (th.stars) { c.fillStyle = '#fff'; for (const st of this.stars) { c.globalAlpha = .45 + .55 * Math.abs(Math.sin(this.time * 1.6 + st.x)); c.beginPath(); c.arc(st.x, st.y, st.r, 0, TAU); c.fill(); } c.globalAlpha = 1; }
+    if (th.sun) {
+      const { x, y } = th.sun; g = c.createRadialGradient(x, y, 6, x, y, 130); g.addColorStop(0, `rgba(${th.sun.glow},1)`); g.addColorStop(1, `rgba(${th.sun.glow},0)`);
+      c.fillStyle = g; c.fillRect(x - 140, y - 140, 280, 280); c.fillStyle = th.sun.core; c.beginPath(); c.arc(x, y, this.def.theme === 'sunset' ? 44 : 30, 0, TAU); c.fill();
+    }
+    if (th.moon) {
+      const { x, y } = th.moon; g = c.createRadialGradient(x, y, 10, x, y, 110); g.addColorStop(0, 'rgba(220,230,255,.55)'); g.addColorStop(1, 'rgba(220,230,255,0)');
+      c.fillStyle = g; c.fillRect(x - 120, y - 120, 240, 240); c.fillStyle = '#fff7da'; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(200,190,150,.35)'; [[-8, -6, 6], [9, 7, 5], [6, -12, 3.5]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(x + dx, y + dy, r, 0, TAU); c.fill(); });
+    }
+    [[60, 70, 1], [380, 120, .8], [700, 60, 1.1], [1000, 100, .9], [1350, 70, 1]].forEach(([x, y, s]) => drawCloud(c, ((x - cx * .08 + this.time * 8) % 1600 + 1600) % 1600 - 160, y, s, th.cloudA));
+    // ภูเขาไกล
+    const mt = cx * .18;
+    for (let i = Math.floor(mt / 300) - 1; i < Math.floor(mt / 300) + 5; i++) {
+      const x = i * 300 - mt + hash1(i) * 60, h = 170 + hash1(i + 4) * 90, w = 300 + hash1(i + 8) * 120;
+      c.fillStyle = hash1(i + 2) > .5 ? th.mtn[0] : th.mtn[1]; c.beginPath(); c.moveTo(x, 420); c.lineTo(x + w / 2, 420 - h); c.lineTo(x + w, 420); c.fill();
+      if (th.snow) { c.fillStyle = th.snow; c.beginPath(); c.moveTo(x + w / 2, 420 - h); c.lineTo(x + w / 2 - 34, 420 - h + 46); c.lineTo(x + w / 2 - 12, 420 - h + 38); c.lineTo(x + w / 2, 420 - h + 52); c.lineTo(x + w / 2 + 14, 420 - h + 38); c.lineTo(x + w / 2 + 34, 420 - h + 46); c.fill(); }
+    }
+    // เนินป่า
+    const fo = cx * .42;
+    c.fillStyle = th.hill; c.beginPath(); c.moveTo(0, H);
+    for (let x = 0; x <= W + 12; x += 12) c.lineTo(x, 380 + Math.sin((x + fo) * .006) * 26 + Math.sin((x + fo) * .017) * 10);
+    c.lineTo(W, H); c.fill();
+    for (let i = Math.floor(fo / 140) - 1; i < Math.floor(fo / 140) + 9; i++) {
+      const x = i * 140 - fo + hash1(i * 3) * 50, y = 384 + Math.sin((x + fo) * .006) * 26 + Math.sin((x + fo) * .017) * 10, k = hash1(i + 1), sc = .9 + hash1(i) * .4;
+      if (th.trees === 'sakura') { if (k > .45) drawSakuraTree(c, x, y + 6, .7 + hash1(i) * .3, hash1(i + 5)); else drawRoundTree(c, x, y + 6, sc); }
+      else if (th.trees === 'autumn') drawRoundTree(c, x, y + 6, sc, k > .5 ? '#e8823a' : '#d9534f', k > .5 ? '#f7b267' : '#f08a7e');
+      else drawRoundTree(c, x, y + 6, sc, k > .5 ? '#1f5c5a' : '#2a4f74', k > .5 ? '#2f7a73' : '#3a6a96');
+    }
+    if (th.fireflies) for (let i = 0; i < 18; i++) {
+      const fx = ((hash1(i) * 1400 - cx * .3 + Math.sin(this.time * .6 + i) * 30) % 1000 + 1000) % 1000 - 20, fy = 220 + hash1(i + 30) * 240 + Math.sin(this.time * 1.3 + i * 2) * 14;
+      const a = .35 + .65 * Math.abs(Math.sin(this.time * 2 + i)); g = c.createRadialGradient(fx, fy, 0, fx, fy, 10); g.addColorStop(0, `rgba(255,240,140,${a})`); g.addColorStop(1, 'rgba(255,240,140,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(fx, fy, 10, 0, TAU); c.fill();
+    }
+    c.save(); c.translate(-Math.round(cx), 0);
+    // แผ่นพื้น
+    const ca = Math.max(0, Math.floor(cx / T) - 1), cb = Math.min(this.C - 1, Math.ceil((cx + W) / T) + 1);
+    for (let r = 0; r < this.R; r++) for (let cc = ca; cc <= cb; cc++) {
+      const v = this.grid[r][cc]; if (!v) continue;
+      const img = v === 1 ? (this.solid(cc, r - 1) ? this.tDirt : this.tGrass) : v === 2 ? this.tBrick : this.tSpike;
+      c.drawImage(img, cc * T, r * T, T, T);
+      if (th.flowers && v === 1 && !this.solid(cc, r - 1) && hash1(cc * 7 + r) > .6) drawFlower(c, cc * T + 10 + hash1(cc) * 25, r * T - 2, 4, hash1(cc + 1) > .5 ? '#ff8fb8' : '#fff');
+    }
+    // ไอเท็ม
+    for (const it of this.items) {
+      if (it.got && it.t !== 'flag') continue; const x = it.c * T + T / 2, y = it.r * T + T / 2;
+      if (x < cx - 60 || x > cx + W + 60) continue;
+      if (it.t === 'coin') this.coin(c, x, y + Math.sin(this.time * 3 + it.c) * 3, it.c);
+      else if (it.t === 'gem') this.gem(c, x, y + Math.sin(this.time * 2.5 + it.c) * 5);
+      else if (it.t === 'spring') this.spring(c, it.c * T, it.r * T, it.anim > 0);
+      else if (it.t === 'flag') this.flag(c, it.c * T + T / 2, it.r * T + T, it.got);
+    }
+    // สไลม์
+    for (const e of this.enemies) if (e.alive || e.sq > 0) this.slime(c, e);
+    // เป้าหมาย
+    this.goalDraw(c);
+    // ผู้เล่น
+    if (!this.demo) { const p = this.p; if (!(p.hurt > 0 && Math.floor(this.time * 14) % 2)) this.fox(c, p.x + p.w / 2, p.y + p.h, p.face); }
+    c.restore();
+  }
+  coin(c, x, y, k) {
+    const sx = Math.max(.15, Math.abs(Math.cos(this.time * 3 + k * .7)));
+    c.save(); c.translate(x, y); c.scale(sx, 1);
+    c.fillStyle = '#f5b400'; c.beginPath(); c.arc(0, 0, 12, 0, TAU); c.fill();
+    c.fillStyle = '#ffe14d'; c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill();
+    c.strokeStyle = '#b07800'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 12, 0, TAU); c.stroke();
+    c.fillStyle = '#f5b400'; rrect(c, -2, -5.5, 4, 11, 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.ellipse(-4, -5, 2, 3.5, .5, 0, TAU); c.fill();
+    c.restore();
+  }
+  gem(c, x, y) {
+    c.save(); c.translate(x, y);
+    const g = c.createRadialGradient(0, 0, 2, 0, 0, 36); g.addColorStop(0, 'rgba(160,240,255,.6)'); g.addColorStop(1, 'rgba(160,240,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 36, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(0, -18); c.lineTo(15, -4); c.lineTo(0, 18); c.lineTo(-15, -4); c.closePath();
+    const g2 = c.createLinearGradient(-15, -18, 15, 18); g2.addColorStop(0, '#c9f7ff'); g2.addColorStop(.5, '#5fd6f2'); g2.addColorStop(1, '#7b8cff'); c.fillStyle = g2; c.fill();
+    c.strokeStyle = '#3a5ec2'; c.lineWidth = 2.5; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-15, -4); c.lineTo(15, -4); c.moveTo(-6, -4); c.lineTo(0, 18); c.lineTo(6, -4); c.stroke();
+    const tw = .5 + .5 * Math.sin(this.time * 6); c.fillStyle = `rgba(255,255,255,${tw})`; drawStar(c, 10, -14, 5, 0); c.fill();
+    c.restore();
+  }
+  spring(c, x, y, active) {
+    const T = this.T, h = active ? 12 : 22;
+    c.fillStyle = '#5b6b8c'; rrect(c, x + 8, y + T - 7, T - 16, 7, 3); c.fill();
+    c.strokeStyle = '#e5484d'; c.lineWidth = 4; c.beginPath();
+    for (let i = 0; i <= 4; i++) { const yy = y + T - 7 - i * (h / 4); c.lineTo(x + (i % 2 ? T - 14 : 14), yy); }
+    c.stroke();
+    c.fillStyle = '#ff6b6b'; rrect(c, x + 6, y + T - 10 - h, T - 12, 8, 4); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; rrect(c, x + 10, y + T - 9 - h, T - 20, 2.5, 1); c.fill();
+  }
+  flag(c, x, y, on) {
+    c.fillStyle = '#8a6a4f'; rrect(c, x - 3, y - 92, 6, 92, 3); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - 94, 6, 0, TAU); c.fill();
+    const wave = Math.sin(this.time * 6) * 4;
+    c.fillStyle = on ? '#4fbf85' : '#c7cfdc'; c.beginPath(); c.moveTo(x + 3, y - 88); c.quadraticCurveTo(x + 22, y - 82 + wave, x + 42, y - 76); c.lineTo(x + 3, y - 60); c.fill();
+    if (on) { c.fillStyle = '#fff'; c.font = '700 14px Mali, sans-serif'; c.fillText('✓', x + 12, y - 70); }
+  }
+  slime(c, e) {
+    const x = e.x + e.w / 2, y = e.y + e.h; c.save(); c.translate(x, y);
+    if (!e.alive) {
+      c.globalAlpha = Math.max(0, e.sq * 2);
+      c.fillStyle = '#2a9d8f';
+      c.fillRect(-16, -4, 32, 4);
+      c.restore();
+      return;
+    }
+    const s = 1 + Math.sin(e.ph) * .08; c.scale(1 / s, s);
+    c.fillStyle = '#2a9d8f';
+    c.strokeStyle = '#1b263b';
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.moveTo(-16, 0);
+    c.lineTo(-16, -14);
+    c.quadraticCurveTo(-16, -26, 0, -26);
+    c.quadraticCurveTo(16, -26, 16, -14);
+    c.lineTo(16, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    const dx = e.vx < 0 ? -3 : 3;
+    c.fillStyle = '#ffffff';
+    c.fillRect(-8 + dx, -18, 5, 7);
+    c.fillRect(3 + dx, -18, 5, 7);
+    c.strokeStyle = '#1b263b';
+    c.lineWidth = 1.4;
+    c.strokeRect(-8 + dx, -18, 5, 7);
+    c.strokeRect(3 + dx, -18, 5, 7);
+    c.fillStyle = '#1b263b';
+    c.fillRect(-6 + dx * 1.5, -16, 3, 4);
+    c.fillRect(5 + dx * 1.5, -16, 3, 4);
+    c.restore();
+  }
+  goalDraw(c) {
+    const { x, y, r } = this.goal, t = this.time, popped = this.rescued;
+    const hop = popped ? Math.abs(Math.sin(t * 8)) * -26 : Math.sin(t * 2) * 6;
+    const cy = popped ? 10 * this.T - 21 + hop : y + hop;
+    c.save(); c.translate(x, cy);
+    c.fillStyle = '#ffd166';
+    c.strokeStyle = '#b8860b';
+    c.lineWidth = 2.4;
+    c.beginPath(); c.arc(0, 0, 18, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#f77f00';
+    c.beginPath(); c.moveTo(14, -2); c.lineTo(24, 2); c.lineTo(14, 6); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#1b263b';
+    c.fillRect(6, -6, 4, 5);
+    c.fillStyle = '#ffffff';
+    c.fillRect(8, -6, 2, 2);
+    c.fillStyle = '#f4a261';
+    c.fillRect(-10, 0, 10, 6);
+    c.restore();
+    if (!popped) {
+      c.save(); c.translate(x, y + Math.sin(t * 2) * 6);
+      c.fillStyle = 'rgba(180, 230, 255, 0.35)';
+      c.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
+      c.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+      c.lineWidth = 4;
+      c.beginPath(); c.arc(0, 0, r - 10, -Math.PI * 0.75, -Math.PI * 0.35); c.stroke();
+      c.restore();
+      const by = y - r - 40 + Math.sin(t * 3) * 4;
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#1b263b'; c.lineWidth = 2.4;
+      rrect(c, x - 54, by - 18, 108, 36, 8); c.fill(); c.stroke();
+      c.fillStyle = '#e63946'; c.font = 'bold 18px Tahoma, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('ช่วยด้วย!', x, by);
+    } else outlined(c, 'ช่วยสำเร็จ! 🎉', x, y - 100, 36, '#ffd166');
+  }
+  fox(c, x, y, face) {
+    const p = this.p, air = !p.ground && this.state !== 'ready', ph = Math.sin(p.run), dead = this.state === 'dying';
+    c.save(); c.translate(x, y); c.scale(face, 1);
+
+    // Retro 16-bit Pixel Hero (สไตล์คลาสสิกเรโทร คมชัด สะอาดตา ไม่เหมือนรูป AI เวกเตอร์)
+    const ps = 2.8;
+    const px = (col, row, w, h, color) => {
+      c.fillStyle = color;
+      c.fillRect(Math.round(col * ps), Math.round(row * ps), Math.round(w * ps), Math.round(h * ps));
+    };
+
+    const bob = (!air && Math.abs(p.vx) < 1) ? Math.round(Math.sin(this.time * 5) * 0.7) : 0;
+    const legOffset = air ? 0 : Math.round(ph * 2.5);
+
+    // 1. เงาใต้เท้า
+    if (!air && !dead) {
+      c.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      c.beginPath();
+      c.ellipse(0, 0, 13, 3.5, 0, 0, TAU);
+      c.fill();
+    }
+
+    // 2. ขาและรองเท้า
+    if (dead) {
+      px(-4, -3, 8, 3, '#1d2d44');
+      px(-6, -1, 4, 2, '#c1121f');
+      px(2, -1, 4, 2, '#c1121f');
+    } else if (air) {
+      px(-4, -6, 3, 4, '#1d2d44');
+      px(-5, -2, 4, 2, '#c1121f');
+      px(-5, 0, 4, 1, '#ffffff');
+      px(0, -5, 4, 3, '#1d2d44');
+      px(2, -2, 4, 2, '#c1121f');
+      px(2, 0, 4, 1, '#ffffff');
+    } else {
+      px(-4 - legOffset, -5 + bob, 3, 4, '#162238');
+      px(-5 - legOffset, -1, 4, 2, '#9b111e');
+      px(-5 - legOffset, 1, 4, 1, '#ffffff');
+
+      px(1 + legOffset, -5 + bob, 3, 4, '#1d2d44');
+      px(0 + legOffset, -1, 4, 2, '#c1121f');
+      px(0 + legOffset, 1, 4, 1, '#ffffff');
+    }
+
+    // 3. ลำตัว เสื้อแจ็กเก็ตผจญภัย และกระเป๋าเป้
+    const by = -10 + bob;
+    px(-5, by, 2, 4, '#6f4e37'); // กระเป๋าเป้หลัง
+    px(-5, by + 1, 1, 2, '#8b5a2b');
+    px(-3, by, 6, 5, '#2a6f97'); // เสื้อแจ็กเก็ตสีน้ำเงิน
+    px(-1, by + 1, 3, 4, '#014f86'); // ซิป/เสื้อตัวใน
+    px(-2, by + 1, 1, 3, '#6f4e37'); // สายสะพาย
+    px(-3, by + 4, 6, 1, '#3a2010'); // เข็มขัด
+    px(-1, by + 4, 2, 1, '#f4a261'); // หัวเข็มขัด
+
+    // 4. แขน
+    if (air) {
+      px(-5, by - 2, 2, 4, '#2a6f97');
+      px(-5, by - 4, 2, 2, '#fcd5b5');
+      px(3, by - 2, 2, 4, '#468faf');
+      px(3, by - 4, 2, 2, '#fcd5b5');
+    } else if (dead) {
+      px(-4, by + 2, 8, 2, '#2a6f97');
+      px(4, by + 2, 2, 2, '#fcd5b5');
+    } else {
+      const armSwing = Math.round(ph * 2);
+      px(-4 - armSwing, by + 1, 2, 3, '#1d3557');
+      px(-4 - armSwing, by + 4, 2, 2, '#fcd5b5');
+      px(2 + armSwing, by + 1, 2, 3, '#468faf');
+      px(2 + armSwing, by + 4, 2, 2, '#fcd5b5');
+    }
+
+    // 5. หัว ใบหน้า และหมวกแก๊ป
+    const hy = -16 + bob;
+    px(-1, hy + 5, 3, 1, '#fcd5b5'); // คอ
+    px(-4, hy + 1, 2, 4, '#3d2616'); // ผมหลัง
+    px(-2, hy + 1, 5, 4, '#fcd5b5'); // ใบหน้า
+    px(-2, hy + 1, 2, 1, '#3d2616'); // ปอยผม
+    px(0, hy + 1, 1, 1, '#3d2616');
+
+    // ตา
+    if (dead) {
+      c.strokeStyle = '#1b263b'; c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo((1) * ps, (hy + 2) * ps); c.lineTo((3) * ps, (hy + 4) * ps);
+      c.moveTo((3) * ps, (hy + 2) * ps); c.lineTo((1) * ps, (hy + 4) * ps);
+      c.stroke();
+    } else {
+      px(1, hy + 2, 2, 2, '#1b263b'); // ตาสไตล์เรโทร
+      px(2, hy + 2, 1, 1, '#ffffff'); // ประกายตาพิกเซล
+      px(1, hy + 4, 2, 1, '#e07a5f'); // รอยยิ้ม
+    }
+
+    // หมวกแก๊ปสีแดง (Retro Cap)
+    px(-4, hy - 2, 7, 3, '#c1121f');
+    px(-3, hy - 3, 5, 1, '#9b111e');
+    px(1, hy, 4, 1, '#780000'); // ปีกหมวก
+    px(2, hy + 1, 3, 1, '#9b111e');
+    px(-2, hy - 1, 3, 1, '#ffffff'); // โลโก้สีขาวบนหมวก
+
+    c.restore();
+  }
+  hud(c) {
+    if (this.state === 'ready') return;
+    for (let i = 0; i < 3; i++) drawHeart(c, 36 + i * 38, 38, 1.35, i < this.hearts);
+    this.hudPill(c, 18, 66, 120, '🪙', '× ' + this.coins);
+    this.hudPill(c, 146, 66, 96, '💎', '× ' + this.gems);
+    this.hudPill(c, this.W - 200, 16, 182, '⭐', fmt(this.score));
+    this.hudPill(c, this.W - 200, 66, 182, '⏱️', Math.ceil(this.timeLeft) + ' วินาที');
+    // แถบความคืบหน้า
+    const bx = 300, bw = 360, by = 34, prog = clamp(this.p.x / (this.goal.x - 40), 0, 1);
+    outlined(c, `ด่าน ${this.def.no} · ${this.def.name_th}`, this.W / 2, 16, 16, '#fff', 'rgba(40,30,60,.75)');
+    c.fillStyle = 'rgba(255,255,255,.85)'; rrect(c, bx, by, bw, 14, 7); c.fill();
+    c.fillStyle = '#ffb84d'; rrect(c, bx, by, Math.max(14, bw * prog), 14, 7); c.fill();
+    c.font = '22px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('🏃', bx + bw * prog, by + 6); c.fillText('🫧', bx + bw + 16, by + 6);
+  }
+}
+
+
+/* =====================================================================
+   Bubble Rescue — app.js : หน้าเล่นเกม · อันดับ · ผู้เล่น (CRUD)
+   ===================================================================== */
+'use strict';
+const KEYS_HTML = '<kbd>←</kbd> <kbd>→</kbd> เดิน · <kbd>Space</kbd> / <kbd>↑</kbd> กระโดด · <kbd>P</kbd> พัก';
+const AVATARS = ['🦊', '🐱', '🐼', '🐸', '🐯', '🐰', '🐻', '🐨', '🦄', '🐙', '🐝', '🌸', '⭐', '🧋', '🍡', '🥭'];
+const App = { db: null, player: null, levels: [], view: 'home', game: null, slug: null, previews: [], lastOver: null, blocked: null };
+const lvIcon = slug => (LEVEL_DEFS[slug] || {}).icon || '🫧';
+const lvLabel = l => `ด่าน ${l.level_no} · ${l.name_th}`;
+const medal = r => ['🥇', '🥈', '🥉'][r - 1] || r;
+async function ensureLevels() {
+  if (!App.levels.length) {
+    const all = await App.db.levels();
+    App.levels = all.filter(l => l.slug === 'meadow');
+    if (!App.levels.length && all.length) App.levels = [all[0]];
+  }
+  return App.levels;
+}
+
+// ---------------- หน้าต่าง (modal) และข้อความแจ้ง ----------------
+function openModal(html, cls = '') {
+  closeModal();
+  const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.id = 'modal';
+  bg.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  bg.addEventListener('mousedown', e => { if (e.target === bg && !bg.dataset.lock) closeModal(); });
+  document.body.appendChild(bg); const f = bg.querySelector('input:not([readonly])'); if (f) setTimeout(() => f.focus(), 60);
+  return bg.firstElementChild;
+}
+function closeModal() { const m = $('#modal'); if (m) m.remove(); }
+function toast(msg, type = 'ok', icon = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + type;
+  t.innerHTML = `<span class="i">${icon || (type === 'err' ? '⚠️' : '✅')}</span><div>${msg}</div>`;
+  $('#toasts').appendChild(t); setTimeout(() => { t.style.transition = '.4s'; t.style.opacity = 0; }, 4200); setTimeout(() => t.remove(), 4700);
+}
+const loadingHtml = (t = 'กำลังโหลดข้อมูลจากฐานข้อมูล…') => `<div class="card" style="text-align:center;padding:40px"><span class="spinner"></span> &nbsp;${t}</div>`;
+const inlineLoading = () => `<div style="text-align:center;padding:24px"><span class="spinner"></span></div>`;
+function errorHtml(e, retry) {
+  const paused = App.db && App.db.mode === 'supabase' && /เชื่อมต่อ|Failed|fetch/i.test(e.message);
+  return `<div class="card"><div class="notice warn">⚠️ <div><b>โหลดข้อมูลไม่สำเร็จ:</b> ${esc(e.message)}${paused ? '<br>โปรเจกต์ Supabase แบบฟรีจะพักอัตโนมัติถ้าไม่มีการใช้งาน 7 วัน ให้เข้า Supabase Dashboard แล้วกด <b>Restore project</b>' : ''}</div></div>
+  <button class="btn sm blue" style="margin-top:12px" onclick="${retry}">ลองใหม่</button></div>`;
+}
+const avPicker = cur => `<div class="av-pick">${AVATARS.map(a => `<button type="button" data-a="${a}" class="${a === cur ? 'on' : ''}">${a}</button>`).join('')}</div>`;
+function bindAvPicker(m, set) { $$('.av-pick button', m).forEach(b => b.onclick = () => { set(b.dataset.a); $$('.av-pick button', m).forEach(x => x.classList.toggle('on', x === b)); }); }
+
+// ---------------- เปลี่ยนหน้า ----------------
+function go(view, push = true) {
+  if (view.startsWith('play-')) return openGame(view.slice(5), push);
+  if (!['home', 'ranking', 'players'].includes(view)) view = 'home';
+  stopGame(); if (view !== 'home') stopPreviews();
+  App.view = view; $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
+  $$('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  if (push && location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+  scrollTo({ top: 0 });
+  ({ home: loadHome, ranking: loadRanking, players: loadPlayers })[view]();
+}
+function stopPreviews() { App.previews.forEach(p => p.destroy()); App.previews = []; }
+function stopGame() { if (App.game) { App.game.destroy(); App.game = null; } document.body.classList.remove('playing'); }
+
+// ---------------- แถบด้านบน + ผู้เล่นปัจจุบัน ----------------
+function renderTop() {
+  const chip = $('#connChip'), db = App.db;
+  if (App.blocked) { chip.className = 'chip err'; chip.innerHTML = '<span class="dot"></span><span class="lbl">ใช้ Secret key ไม่ได้</span>'; }
+  else if (db.mode === 'supabase') { chip.className = 'chip ok'; chip.innerHTML = '<span class="dot"></span><span class="lbl">ออนไลน์ · Supabase</span>'; chip.title = db.host; }
+  else { chip.className = 'chip demo'; chip.innerHTML = '<span class="dot"></span><span class="lbl">โหมดเดโม (ในเครื่อง)</span>'; }
+  const p = App.player;
+  $('#userBtn').innerHTML = p ? `<span class="av">${esc(p.avatar)}</span><span class="nm">${esc(p.display_name)}</span>` : `<span class="av">👤</span><span class="nm">เลือกผู้เล่น</span>`;
+  $('#muteBtn').textContent = Sound.muted ? '🔇' : '🔊';
+}
+const playerKey = () => 'eea_current_player_' + (App.db.mode === 'local' ? 'local' : App.db.host);
+function setPlayer(p) { App.player = p ? { player_id: p.player_id, username: p.username, display_name: p.display_name, avatar: p.avatar } : null; if (p) store.set(playerKey(), App.player); else store.del(playerKey()); renderTop(); }
+
+// เลือกผู้เล่นที่จะใช้เล่น (อ่านรายชื่อจาก v_player_stats)
+async function openPicker(after = null) {
+  const m = openModal(`<div class="row" style="justify-content:space-between"><h3>👤 เลือกผู้เล่น</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <p class="small muted" style="margin:0 0 8px">ผลการเล่นจะบันทึกลงตาราง scores ในชื่อผู้เล่นที่เลือก</p><div id="pickList">${inlineLoading()}</div>
+    <button class="btn green sm" style="margin-top:12px" id="pickNew">➕ เพิ่มผู้เล่นใหม่</button>`);
+  $('#pickNew', m).onclick = () => openCreate(after);
+  try {
+    const rows = await App.db.playerStats();
+    $('#pickList', m).innerHTML = `<ul class="feed" style="max-height:340px;overflow:auto">${rows.map(r => `<li class="pick" data-id="${r.player_id}" style="cursor:pointer"><span class="av-c">${esc(r.avatar)}</span><div><div class="who">${esc(r.display_name)}</div><div class="what">@${esc(r.username)} · เล่น ${r.games_played} รอบ</div></div><div class="pts">${App.player && App.player.player_id === r.player_id ? '✓' : ''}</div></li>`).join('')}</ul>`;
+    $$('.pick', m).forEach(li => li.onclick = () => { setPlayer(rows.find(r => r.player_id === +li.dataset.id)); closeModal(); toast(`เลือกผู้เล่น ${esc(App.player.display_name)} แล้ว`, 'ok', App.player.avatar); if (after) after(); else if (App.view !== 'play') go(App.view, false); });
+  } catch (e) { $('#pickList', m).innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
+}
+
+// =====================================================================
+//  หน้าเล่นเกม (เลือกด่าน)
+// =====================================================================
+async function loadHome() {
+  const el = $('#view-home');
+  if (!el.dataset.ready) el.innerHTML = loadingHtml();
+  try {
+    await ensureLevels();
+    const [levels, cnt] = await Promise.all([Promise.resolve(App.levels), App.db.counts()]);
+    const l = levels[0] || { slug: 'meadow', level_no: 1, name_th: 'ทุ่งซากุระ', difficulty: 1, time_limit_sec: 150, total_coins: 58 };
+    const tops = await App.db.leaderboard(l.slug, 3);
+    if (App.view !== 'home') return;
+    stopPreviews(); el.dataset.ready = 1;
+    const p = App.player;
+    const d = LEVEL_DEFS[l.slug] || {};
+    el.innerHTML = `
+    <section class="hero">
+      <div class="card hero-main">
+        <h1 class="title-eea">กลุ่ม EEA</h1>
+        <div class="subtitle-eea">BUBBLE RESCUE · RETRO PLATFORMER</div>
+        <p class="lead">พานักผจญภัยวิ่ง กระโดด เก็บเหรียญ หลบมอนสเตอร์ เพื่อไปช่วยเพื่อนในฟองสบู่ ทุกรอบที่เล่นจะถูกบันทึกลงฐานข้อมูลและจัดอันดับผู้เล่น</p>
+        <div class="row">${p ? `<span class="badge" style="font-size:15px">${esc(p.avatar)} ผู้เล่น: ${esc(p.display_name)}</span><button class="btn ghost sm" onclick="openPicker()">เปลี่ยนผู้เล่น</button>`
+          : `<button class="btn green" onclick="openPicker()">👤 เลือกหรือเพิ่มผู้เล่น</button><span class="small muted">ยังไม่เลือกผู้เล่น (เล่นได้ แต่ไม่บันทึกผล)</span>`}</div>
+      </div>
+      <div class="stat-tiles" style="grid-template-columns:1fr">
+        <div class="tile t1"><span class="ic">🗺️</span><div class="k">ด่าน (ตาราง levels)</div><div class="v">1 ด่าน</div></div>
+        <div class="tile t2"><span class="ic">👥</span><div class="k">ผู้เล่น (ตาราง players)</div><div class="v">${fmt(cnt.players)}</div></div>
+        <div class="tile t3"><span class="ic">🕹️</span><div class="k">ผลการเล่น (ตาราง scores)</div><div class="v">${fmt(cnt.scores)}</div></div>
+      </div>
+    </section>
+    <h2 class="sec" id="levels">🗺️ ด่านผจญภัย</h2>
+    <div style="max-width:680px;margin:0 auto">
+      <article class="card game-card" style="box-shadow:0 8px 24px rgba(0,0,0,0.08)">
+        <div class="thumb" style="height:220px;cursor:pointer" onclick="go('play-${l.slug}')">
+          <canvas data-prev="${l.slug}"></canvas>
+          <span class="badge ribbon" style="color:${d.color || '#ff8fb8'};font-size:16px">${lvIcon(l.slug)} ด่าน ${l.level_no} · ${esc(l.name_th)}</span>
+        </div>
+        <div class="body" style="padding:22px">
+          <div class="row" style="justify-content:space-between;align-items:center">
+            <div class="ttl" style="font-size:22px">${esc(l.name_th)}</div>
+            <div class="stars" style="font-size:18px" title="ความยาก ${l.difficulty}/5">${'★'.repeat(l.difficulty)}${'☆'.repeat(5 - l.difficulty)}</div>
+          </div>
+          <div class="desc" style="font-size:15px;margin:8px 0 14px">${esc(d.description || '')}</div>
+          <div class="mini-stats" style="font-size:14px;margin-bottom:16px"><span>⏱️ เวลาจำกัด ${l.time_limit_sec} วินาที</span><span>🪙 ${l.total_coins} เหรียญ</span></div>
+          <ul class="top3" style="margin-bottom:18px">${tops.map(r => `<li>${medal(r.rank)}<span>${esc(r.avatar)} ${esc(r.display_name)}</span><b>${fmt(r.best_score)}</b></li>`).join('') || '<li class="muted">ยังไม่มีคนเล่น</li>'}</ul>
+          <button class="btn green" style="font-size:18px;padding:12px 24px;width:100%" onclick="go('play-${l.slug}')">▶ เริ่มเล่นเกม (${esc(l.name_th)})</button>
+        </div>
+      </article>
+    </div>`;
+    $$('canvas[data-prev]', el).forEach(cv => App.previews.push(new BubbleGame(cv, { demo: true, level: cv.dataset.prev })));
+  } catch (e) { el.innerHTML = errorHtml(e, "go('home')"); }
+}
+
+// =====================================================================
+//  หน้าเล่นเกม
+// =====================================================================
+async function openGame(slug, push = true) {
+  if (!LEVEL_DEFS[slug]) return go('home');
+  stopPreviews(); stopGame(); closeModal();
+  App.view = 'play'; App.slug = slug;
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-play')); $$('nav.tabs button').forEach(b => b.classList.remove('on'));
+  if (push) history.replaceState(null, '', '#play-' + slug);
+  scrollTo({ top: 0 });
+  try { await ensureLevels(); } catch { }
+  const d = LEVEL_DEFS[slug], l = App.levels.find(x => x.slug === slug) || { level_no: d.no, name_th: d.name_th, time_limit_sec: d.time };
+  const p = App.player;
+  $('#view-play').innerHTML = `
+    <div class="play-head"><button class="btn ghost sm" onclick="go('home')">← กลับ</button>
+      <h2>${d.icon} ${esc(lvLabel(l))}</h2><span class="spacer"></span>
+      ${p ? `<span class="badge">${esc(p.avatar)} ${esc(p.display_name)}</span>` : `<button class="btn sm green" onclick="openPicker()">👤 เลือกผู้เล่นเพื่อบันทึกผล</button>`}</div>
+    <div class="grid g-side">
+      <div class="card stage-wrap"><div class="stage-box"><div class="stage" id="stage"><canvas id="gameCanvas"></canvas></div>
+          <div class="touch-ctl"><div class="grp"><button class="tbtn" data-a="left">◀</button><button class="tbtn" data-a="right">▶</button></div><div class="grp"><button class="tbtn" data-a="jump">⤒</button></div></div></div>
+        <div class="notice info rotate-hint">📱 <div>หมุนจอเป็นแนวนอน หรือกด ⛶ เต็มจอ เพื่อเล่นได้ถนัดขึ้น</div></div>
+        <div class="play-tools"><span class="keys">${KEYS_HTML}</span><span class="spacer"></span>
+          <button class="btn ghost sm" id="pauseBtn">⏸ พัก</button><button class="btn ghost sm" id="fsBtn">⛶ เต็มจอ</button></div></div>
+      <aside class="card" style="align-self:start"><h3>🏆 อันดับด่านนี้</h3><div id="sideBoard">${inlineLoading()}</div></aside>
+    </div>`;
+  App.game = new BubbleGame($('#gameCanvas'), { level: slug, onOver: r => showGameOver(slug, r) });
+  document.body.classList.add('playing');
+  $('#gameCanvas').addEventListener('pointerdown', e => { e.preventDefault(); App.game && App.game.press('start'); });
+  $$('.tbtn', $('#view-play')).forEach(b => {
+    const a = b.dataset.a, dn = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add('on'); App.game && App.game.press(a); };
+    const up = () => { b.classList.remove('on'); App.game && App.game.release(a); };
+    b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  });
+  $('#pauseBtn').onclick = () => { const G = App.game; if (!G) return; if (G.state === 'playing') G.pause(); else if (G.state === 'paused') G.press('start'); };
+  $('#fsBtn').onclick = () => { const s = $('.stage-box'); try { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (s.requestFullscreen || s.webkitRequestFullscreen).call(s); } catch { toast('เบราว์เซอร์นี้ไม่รองรับโหมดเต็มจอ', 'err'); } };
+  refreshSide(slug);
+}
+async function refreshSide(slug) {
+  try {
+    const rows = await App.db.leaderboard(slug, 10), me = App.player;
+    if (App.slug !== slug || !$('#sideBoard')) return;
+    const mine = me && rows.find(r => r.player_id === me.player_id); if (App.game && mine) App.game.best = mine.best_score;
+    $('#sideBoard').innerHTML = `<table class="tbl"><tbody>${rows.map(r => `<tr class="${me && r.player_id === me.player_id ? 'me' : ''}"><td class="rank">${medal(r.rank)}</td><td>${esc(r.avatar)} ${esc(r.display_name)} ${r.cleared ? '🫧' : ''}</td><td style="text-align:right"><b>${fmt(r.best_score)}</b></td></tr>`).join('') || '<tr><td class="muted">ยังไม่มีคะแนน</td></tr>'}</tbody></table>`;
+  } catch (e) { if ($('#sideBoard')) $('#sideBoard').innerHTML = `<div class="notice warn">⚠️ ${esc(e.message)}</div>`; }
+}
+function showGameOver(slug, r) {
+  App.lastOver = { slug, r, saved: false };
+  const d = LEVEL_DEFS[slug], idx = LEVEL_ORDER.indexOf(slug), next = LEVEL_ORDER[idx + 1];
+  const stat = (ic, v, t) => `<div class="ostat"><div class="i">${ic}</div><div class="v">${v}</div><div class="t">${t}</div></div>`;
+  const m = openModal(`
+    <div style="text-align:center"><div style="font-size:15px;font-weight:700;color:var(--muted)">${d.icon} ด่าน ${d.no} · ${esc(d.name_th)}</div>
+      <h3 style="font-size:28px;margin:4px 0">${r.cleared ? 'ช่วยลูกเจี๊ยบสำเร็จ! 🎉' : 'จบเกม!'}</h3>
+      <div class="over-score">${fmt(r.score)}</div><div class="muted small">คะแนน</div></div>
+    <div class="ostats">${stat('🪙', r.coins, 'เหรียญ')}${stat('💎', r.gems, 'เพชร')}${stat('🟢', r.enemies, 'สไลม์')}${stat('❤️', r.hearts, 'หัวใจเหลือ')}${stat('⏱️', r.time, 'วินาที')}</div>
+    <div class="save-box" id="saveBox"></div>
+    <div class="row" style="justify-content:center;margin-top:6px">
+      <button class="btn" id="againBtn">🔄 เล่นอีกครั้ง</button>${r.cleared && next ? `<button class="btn green" onclick="go('play-${next}')">ด่านถัดไป ${LEVEL_DEFS[next].icon} →</button>` : ''}<button class="btn ghost" onclick="go('ranking')">🏆 อันดับ</button></div>`, 'wide');
+  m.parentElement.dataset.lock = 1;
+  $('#againBtn').onclick = () => { closeModal(); App.game && App.game.restart(); };
+  if (App.player) saveScore(); else renderGuestSave();
+}
+function renderGuestSave() {
+  const box = $('#saveBox'); if (!box) return;
+  box.innerHTML = `👀 ยังไม่ได้เลือกผู้เล่น ผลรอบนี้จึงยังไม่ถูกบันทึก
+    <div style="margin-top:10px"><button class="btn sm green" id="gPick">👤 เลือกผู้เล่นแล้วบันทึก</button></div>`;
+  $('#gPick').onclick = () => openPicker(() => { const o = App.lastOver; showGameOver(o.slug, o.r); });
+}
+async function saveScore() {
+  const o = App.lastOver; if (!o || o.saved) return;
+  const L = App.levels.find(l => l.slug === o.slug);
+  $('#saveBox').innerHTML = `<span class="spinner"></span> กำลังบันทึกลงตาราง scores…`;
+  try {
+    const row = await App.db.addScore({ player_id: App.player.player_id, level_id: L.level_id, score: o.r.score, coins: o.r.coins, hearts_left: o.r.hearts, time_used_sec: Math.max(0.1, Math.round(o.r.time * 10) / 10), is_cleared: !!o.r.cleared });
+    o.saved = true;
+    const lb = await App.db.leaderboard(o.slug, 500), me = lb.find(x => x.player_id === App.player.player_id);
+    if (!$('#saveBox')) return;
+    Sound.play('save');
+    $('#saveBox').innerHTML = `<div class="row"><b>✅ บันทึกแล้ว</b><span class="mono muted">score_id #${row.score_id}</span><span class="spacer"></span>
+      ${me ? `<span>อันดับ <b>#${me.rank}</b> จาก ${lb.length} คน · สถิติสูงสุดของคุณ ${fmt(me.best_score)}</span>` : ''}</div>`;
+    refreshSide(o.slug);
+  } catch (e) {
+    if ($('#saveBox')) $('#saveBox').innerHTML = `<div class="notice warn">⚠️ บันทึกไม่สำเร็จ: ${esc(e.message)}</div><button class="btn sm blue" style="margin-top:8px" onclick="App.lastOver.saved=false;saveScore()">ลองอีกครั้ง</button>`;
+  }
+}
+
+// =====================================================================
+//  หน้าอันดับ (อ่านจาก View)
+// =====================================================================
+let rankTab = 'meadow';
+async function loadRanking() {
+  const el = $('#view-ranking');
+  try { await ensureLevels(); } catch (e) { el.innerHTML = errorHtml(e, "go('ranking')"); return; }
+  el.innerHTML = `<h2 class="sec" style="margin-top:6px">🏆 ตารางอันดับ</h2>
+    <div class="seg" id="rankSeg">
+      <button data-t="meadow" class="on">🌸 อันดับคะแนนสูงสุด (ทุ่งซากุระ)</button>
+      <button data-t="overall">🌟 สถิติผู้เล่นทั้งหมด</button>
+    </div>
+    <div class="card" id="rankBody" style="margin-top:14px">${inlineLoading()}</div>`;
+  $$('#rankSeg button').forEach(b => b.onclick = () => { rankTab = b.dataset.t; renderRank(); });
+  renderRank();
+}
+async function renderRank() {
+  $$('#rankSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === rankTab));
+  const box = $('#rankBody'), me = App.player; box.innerHTML = inlineLoading();
+  const name = r => `<span style="font-size:20px">${esc(r.avatar)}</span> <b>${esc(r.display_name)}</b> <span class="muted small">@${esc(r.username)}</span>`;
+  try {
+    if (rankTab === 'overall') {
+      const rows = (await App.db.playerStats()).filter(r => r.games_played > 0);
+      box.innerHTML = `<p class="small muted" style="margin:0 0 8px">ข้อมูลจาก View <b>v_player_stats</b> (LEFT JOIN players กับ scores แล้ว GROUP BY)</p>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>อันดับ</th><th>ผู้เล่น</th><th style="text-align:right">คะแนนรวม</th><th style="text-align:right">สูงสุด</th><th style="text-align:right">สถานะ</th><th style="text-align:right">เล่น</th></tr></thead><tbody>
+        ${rows.map((r, i) => `<tr class="${me && r.player_id === me.player_id ? 'me' : ''}"><td class="rank">${medal(i + 1)}</td><td>${name(r)}</td><td style="text-align:right"><b>${fmt(r.total_score)}</b></td><td style="text-align:right">${fmt(r.best_score)}</td><td style="text-align:right">${r.levels_cleared > 0 ? 'ผ่านแล้ว' : 'ยังไม่ผ่าน'}</td><td style="text-align:right">${r.games_played} รอบ</td></tr>`).join('')}
+      </tbody></table></div>`;
+    } else {
+      const rows = await App.db.leaderboard(rankTab, 50);
+      box.innerHTML = `<p class="small muted" style="margin:0 0 8px">ข้อมูลจาก View <b>v_leaderboard</b> (JOIN 3 ตาราง แล้วใช้ RANK() จัดอันดับคะแนนสูงสุด)</p>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>อันดับ</th><th>ผู้เล่น</th><th style="text-align:right">คะแนนสูงสุด</th><th>ผ่านด่าน</th><th style="text-align:right">เล่น</th></tr></thead><tbody>
+        ${rows.map(r => `<tr class="${me && r.player_id === me.player_id ? 'me' : ''}"><td class="rank">${medal(r.rank)}</td><td>${name(r)}</td><td style="text-align:right"><b>${fmt(r.best_score)}</b></td><td>${r.cleared ? '🫧 ผ่าน' : '—'}</td><td style="text-align:right">${r.plays} รอบ</td></tr>`).join('') || '<tr><td colspan="5" class="muted">ยังไม่มีคะแนน</td></tr>'}
+      </tbody></table></div><button class="btn sm" style="margin-top:10px" onclick="go('play-${rankTab}')">▶ เริ่มเล่นเกม</button>`;
+    }
+  } catch (e) { box.innerHTML = `<div class="notice warn">⚠️ ${esc(e.message)}</div>`; }
+}
+
+// =====================================================================
+//  หน้าผู้เล่น : CRUD กับตาราง players
+// =====================================================================
+async function loadPlayers() {
+  const el = $('#view-players');
+  el.innerHTML = `<h2 class="sec" style="margin-top:6px">👤 จัดการผู้เล่น <small>เพิ่ม · ค้นหา · แก้ไข · ลบ (CRUD ตาราง players)</small></h2>
+    <div class="grid g-players">
+      <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">📋 รายชื่อผู้เล่น <span class="small muted">(Read)</span></h3>
+        <input id="pSearch" placeholder="🔎 ค้นหาชื่อ…" style="max-width:220px"></div>
+        <div id="pList" class="scroll-x" style="margin-top:10px">${inlineLoading()}</div></div>
+      <div class="card" style="align-self:start"><h3>➕ เพิ่มผู้เล่น <span class="small muted">(Create)</span></h3>${createFormHtml()}</div>
+    </div>`;
+  bindCreateForm($('#view-players'), p => { renderPlayerList(p.player_id); });
+  $('#pSearch').oninput = () => renderPlayerList(null, false);
+  renderPlayerList();
+}
+let playerRows = [];
+async function renderPlayerList(highlight = null, reload = true) {
+  const box = $('#pList'); if (!box) return;
+  try {
+    if (reload || !playerRows.length) playerRows = await App.db.playerStats();
+    const q = ($('#pSearch')?.value || '').trim().toLowerCase();
+    const rows = playerRows.filter(r => !q || r.username.includes(q) || r.display_name.toLowerCase().includes(q));
+    box.innerHTML = `<table class="tbl"><thead><tr><th>ผู้เล่น</th><th style="text-align:right">เล่น</th><th style="text-align:right">คะแนนรวม</th><th class="hide-sm">เพิ่มเมื่อ</th><th style="text-align:right">จัดการ</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="${highlight === r.player_id ? 'me' : ''}" data-id="${r.player_id}"><td><span style="font-size:20px">${esc(r.avatar)}</span> <b>${esc(r.display_name)}</b> <span class="muted small">@${esc(r.username)}</span>${App.player && App.player.player_id === r.player_id ? ' <span class="badge">กำลังเล่น</span>' : ''}</td>
+        <td style="text-align:right">${r.games_played}</td><td style="text-align:right">${fmt(r.total_score)}</td><td class="small muted hide-sm">${timeAgo(r.created_at)}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-act="use" title="เลือกใช้เล่น">▶</button> <button class="btn ghost sm" data-act="hist" title="ประวัติการเล่น">📜</button> <button class="btn blue sm" data-act="edit" title="แก้ไข">✏️</button> <button class="btn red sm" data-act="del" title="ลบ">🗑️</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">ไม่พบผู้เล่น</td></tr>'}
+    </tbody></table><p class="small muted" style="margin:8px 0 0">ทั้งหมด ${playerRows.length} คน · ข้อมูลจาก View v_player_stats</p>`;
+    $$('button[data-act]', box).forEach(b => b.onclick = () => {
+      const r = playerRows.find(x => x.player_id === +b.closest('tr').dataset.id);
+      ({ use: () => { setPlayer(r); toast(`เลือกผู้เล่น ${esc(r.display_name)} แล้ว`, 'ok', r.avatar); renderPlayerList(null, false); }, hist: () => openHistory(r), edit: () => openEdit(r), del: () => openDelete(r) })[b.dataset.act]();
+    });
+  } catch (e) { box.innerHTML = `<div class="notice warn">⚠️ ${esc(e.message)}</div>`; }
+}
+const createFormHtml = () => `<form class="createForm" autocomplete="off">
+  <div class="field"><label>ชื่อผู้ใช้ (username)</label><input name="u" maxlength="20" placeholder="เช่น happy_fox" autocapitalize="none" spellcheck="false" required><span class="hint">a-z, 0-9 หรือ _ ยาว 3-20 ตัว และห้ามซ้ำ</span></div>
+  <div class="field"><label>ชื่อที่แสดงในเกม</label><input name="n" maxlength="40" placeholder="เช่น จิ้งจอกใจดี" required></div>
+  <div class="field"><label>รูปประจำตัว</label>${avPicker(AVATARS[0])}</div>
+  <div class="err-box"></div>
+  <button class="btn green" style="width:100%" type="submit">บันทึกผู้เล่นใหม่</button></form>`;
+function bindCreateForm(root, done) {
+  let av = AVATARS[0]; bindAvPicker(root, a => av = a);
+  const f = $('.createForm', root);
+  f.onsubmit = async e => {
+    e.preventDefault(); const btn = f.querySelector('[type=submit]'), err = $('.err-box', f); err.classList.remove('on'); btn.disabled = true;
+    try {
+      const p = await App.db.createPlayer({ username: f.u.value.trim().toLowerCase(), display_name: f.n.value.trim(), avatar: av });
+      f.reset(); toast(`เพิ่มผู้เล่น ${esc(p.display_name)} แล้ว (INSERT players · player_id ${p.player_id})`, 'ok', p.avatar);
+      if (!App.player) setPlayer(p); done(p);
+    } catch (ex) { err.textContent = ex.message; err.classList.add('on'); }
+    btn.disabled = false;
+  };
+}
+function openCreate(after) {
+  const m = openModal(`<div class="row" style="justify-content:space-between"><h3>➕ เพิ่มผู้เล่นใหม่</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>${createFormHtml()}`);
+  bindCreateForm(m, p => { setPlayer(p); closeModal(); if (after) after(); else if (App.view !== 'play') go(App.view, false); });
+}
+function openEdit(r) {
+  let av = r.avatar;
+  const m = openModal(`<div class="row" style="justify-content:space-between"><h3>✏️ แก้ไขผู้เล่น <span class="small muted">(UPDATE players)</span></h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+    <form id="editForm">
+      <div class="field"><label>ชื่อผู้ใช้ (แก้ไขไม่ได้)</label><input value="${esc(r.username)}" readonly></div>
+      <div class="field"><label>ชื่อที่แสดง</label><input name="n" maxlength="40" value="${esc(r.display_name)}" required></div>
+      <div class="field"><label>รูปประจำตัว</label>${avPicker(av)}</div>
+      <div class="err-box" id="editErr"></div>
+      <button class="btn blue" style="width:100%" type="submit">💾 บันทึกการแก้ไข</button></form>`);
+  bindAvPicker(m, a => av = a);
+  $('#editForm', m).onsubmit = async e => {
+    e.preventDefault(); const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      const p = await App.db.updatePlayer(r.player_id, { display_name: e.target.n.value.trim(), avatar: av });
+      if (App.player && App.player.player_id === p.player_id) setPlayer(p);
+      closeModal(); toast('แก้ไขข้อมูลผู้เล่นแล้ว (UPDATE players)', 'ok', p.avatar); renderPlayerList(p.player_id);
+    } catch (ex) { $('#editErr').textContent = ex.message; $('#editErr').classList.add('on'); btn.disabled = false; }
+  };
+}
+function openDelete(r) {
+  const m = openModal(`<h3>🗑️ ลบผู้เล่น <span class="small muted">(DELETE players)</span></h3>
+    <div class="notice warn" style="margin:10px 0">⚠️ <div>ลบ <b>${esc(r.avatar)} ${esc(r.display_name)}</b> (@${esc(r.username)}) และ<b>ผลการเล่น ${r.games_played} รอบ</b>ของผู้เล่นนี้ด้วย (ON DELETE CASCADE) ย้อนกลับไม่ได้</div></div>
+    <div class="err-box" id="delErr"></div>
+    <div class="row"><button class="btn red" id="delOk">ยืนยันการลบ</button><button class="btn ghost" onclick="closeModal()">ยกเลิก</button></div>`);
+  $('#delOk', m).onclick = async () => {
+    $('#delOk').disabled = true;
+    try {
+      await App.db.deletePlayer(r.player_id);
+      if (App.player && App.player.player_id === r.player_id) setPlayer(null);
+      closeModal(); toast(`ลบ @${esc(r.username)} และผลการเล่น ${r.games_played} รอบแล้ว (DELETE players)`, 'ok', '🗑️'); renderPlayerList();
+    } catch (ex) { $('#delErr').textContent = ex.message; $('#delErr').classList.add('on'); $('#delOk').disabled = false; }
+  };
+}
+async function openHistory(r) {
+  const m = openModal(`<div class="row" style="justify-content:space-between"><h3>📜 ประวัติการเล่นของ ${esc(r.avatar)} ${esc(r.display_name)}</h3><button class="icon-btn" onclick="closeModal()">✕</button></div><div id="histBox">${inlineLoading()}</div>`, 'wide');
+  try {
+    await ensureLevels();
+    const rows = await App.db.history(r.player_id, 30), lv = id => App.levels.find(l => l.level_id === id);
+    $('#histBox', m).innerHTML = `<div class="scroll-x"><table class="tbl"><thead><tr><th>score_id</th><th>ด่าน</th><th style="text-align:right">คะแนน</th><th style="text-align:right">🪙</th><th style="text-align:right">❤️</th><th style="text-align:right">เวลา</th><th>ผล</th><th>เมื่อ</th></tr></thead><tbody>
+      ${rows.map(s => `<tr><td class="mono muted">${s.score_id}</td><td>${lvIcon(lv(s.level_id)?.slug)} ${esc(lv(s.level_id)?.name_th)}</td><td style="text-align:right"><b>${fmt(s.score)}</b></td><td style="text-align:right">${s.coins}</td><td style="text-align:right">${s.hearts_left}</td><td style="text-align:right">${s.time_used_sec}</td><td>${s.is_cleared ? '🫧 ผ่าน' : '—'}</td><td class="small muted">${fmtDate(s.played_at)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">ยังไม่มีประวัติ</td></tr>'}
+    </tbody></table></div><p class="small muted" style="margin:8px 0 0">SELECT * FROM scores WHERE player_id = ${r.player_id} ORDER BY played_at DESC</p>`;
+  } catch (e) { $('#histBox', m).innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
+}
+
+// =====================================================================
+//  เริ่มต้นระบบ (Boot & Keybindings)
+// =====================================================================
+const KEYMAP = { ' ': 'jump', Space: 'jump', ArrowUp: 'jump', w: 'jump', W: 'jump', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', Enter: 'start' };
+function bindKeys() {
+  addEventListener('keydown', e => {
+    if (App.view !== 'play' || !App.game || $('#modal') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { App.game.state === 'playing' ? App.game.pause() : App.game.state === 'paused' && App.game.press('start'); return; }
+    const a = KEYMAP[e.key] || KEYMAP[e.code]; if (!a) return;
+    e.preventDefault(); if (!e.repeat) App.game.press(a);
+  });
+  addEventListener('keyup', e => { if (!App.game) return; const a = KEYMAP[e.key] || KEYMAP[e.code]; if (a) App.game.release(a); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && App.game) App.game.pause(); });
+  addEventListener('blur', () => App.game && App.game.pause());
+}
+async function boot() {
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
+  Petals.init(); bindKeys();
+  $$('nav.tabs button').forEach(b => b.onclick = () => { Sound.ensure(); Sound.play('click'); go(b.dataset.view); });
+  $('.brand').onclick = () => go('home');
+  $('#userBtn').onclick = () => openPicker();
+  $('#muteBtn').onclick = () => { Sound.toggle(); renderTop(); };
+  let be = createBackend();
+  if (be.blocked) { App.blocked = be.blocked; be = new LocalBackend(); }
+  App.db = be;
+  try { await be.init(); } catch (e) { toast('เริ่มระบบไม่สำเร็จ: ' + esc(e.message), 'err'); }
+  App.player = store.get(playerKey(), null);
+  renderTop();
+  if (App.player) App.db.findPlayer(App.player.username).then(r => setPlayer(r[0] || null)).catch(() => { });
+  if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, sleep(1500)]); } catch { } }
+  go((location.hash || '#home').slice(1), false);
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== App.view && h !== 'play-' + App.slug) go(h, false); });
+}
+document.addEventListener('DOMContentLoaded', boot);
+
+</script>
+</body>
+</html>

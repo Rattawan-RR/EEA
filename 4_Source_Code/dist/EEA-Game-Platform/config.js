@@ -6,6 +6,6 @@
 //  ถ้าปล่อยว่างไว้ เว็บจะทำงานใน "โหมดเดโม" (ข้อมูลอยู่ในเครื่องนี้เท่านั้น)
 // =====================================================================
 window.EEA_CONFIG = {
-  SUPABASE_URL: "",   // เช่น "https://abcdefghijklmnop.supabase.co"
-  SUPABASE_KEY: ""    // เช่น "sb_publishable_xxxxxxxxxxxxxxxxxxxx"
+  SUPABASE_URL: "https://tbzdyykpxtszegcizndy.supabase.co",
+  SUPABASE_KEY: "sb_publishable_qE6RugFTn43LxSpS42UXaQ_y6coE0dV"
 };
