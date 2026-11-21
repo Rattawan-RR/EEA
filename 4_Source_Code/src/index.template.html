@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bubble Rescue ของกลุ่ม EEA: เกมผจญภัยบนเว็บ บันทึกผลลงฐานข้อมูล PostgreSQL (Supabase)">
+<title>Bubble Rescue (กลุ่ม EEA)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<style>
+/*__STYLE__*/
+</style>
+<!-- ตั้งค่าเซิร์ฟเวอร์ฐานข้อมูลกลาง (ถ้าไม่มีไฟล์นี้ ระบบจะทำงานในโหมดเดโม) -->
+<script src="config.js"></script>
+</head>
+<body>
+<div id="sky"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div></div>
+<svg id="hills" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 120 C 180 60 320 70 480 110 S 800 170 980 110 S 1300 50 1440 100 V200 H0Z" fill="#c9efd9"/>
+  <path d="M0 160 C 200 110 380 120 560 150 S 900 190 1100 150 S 1340 120 1440 140 V200 H0Z" fill="#b2e3c4"/>
+  <path d="M0 185 C 240 160 520 170 760 182 S 1200 165 1440 178 V200 H0Z" fill="#9fd8b2"/>
+</svg>
+<canvas id="petals" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <div class="brand" title="หน้าหลัก"><div class="logo">EEA</div><div><b>Bubble Rescue</b><small>กลุ่ม EEA · เกมบนเว็บ</small></div></div>
+  <nav class="tabs">
+    <button data-view="home">🎮 เล่นเกม</button>
+    <button data-view="ranking">🏆 อันดับ</button>
+    <button data-view="players">👤 ผู้เล่น</button>
+  </nav>
+  <div class="top-right">
+    <span id="connChip" class="chip"><span class="dot"></span><span class="lbl">กำลังเชื่อมต่อ…</span></span>
+    <button id="userBtn" class="user-btn"><span class="av">👤</span><span class="nm">เลือกผู้เล่น</span></button>
+    <button id="muteBtn" class="icon-btn" title="เปิด/ปิดเสียง">🔊</button>
+  </div>
+</header>
+
+<main>
+  <section class="view" id="view-home"></section>
+  <section class="view" id="view-play"></section>
+  <section class="view" id="view-ranking"></section>
+  <section class="view" id="view-players"></section>
+</main>
+<footer class="foot">Bubble Rescue · กลุ่ม EEA · ฐานข้อมูล PostgreSQL (Supabase) · ข้อมูลผู้เล่นตัวอย่างเป็นข้อมูลสมมติ</footer>
+<div id="toasts"></div>
+
+<script>
+window.EEA_SEED = /*__SEED__*/;
+window.EEA_DD = /*__DD__*/;
+</script>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
