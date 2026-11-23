@@ -16,8 +16,8 @@ const seed = JSON.parse(R('data/seed.json')), dd = JSON.parse(R('data/dictionary
 const js = ['src/core.js', 'src/levels.js', 'src/engine.js', 'src/game_bubble.js', 'src/app.js'].map(R).join('\n\n');
 const html = R('src/index.template.html')
   .replace('/*__STYLE__*/', () => R('src/style.css'))
-  .replace('/*__SEED__*/', () => JSON.stringify(seed))
-  .replace('/*__DD__*/', () => JSON.stringify(dd))
+  .replace('/*__SEED__*/ null', () => JSON.stringify(seed))
+  .replace('/*__DD__*/ null', () => JSON.stringify(dd))
   .replace('/*__JS__*/', () => js);
 
 for (const out of targets) {
