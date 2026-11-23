@@ -102,7 +102,7 @@ async function loadHome() {
         <div class="subtitle-eea">BUBBLE RESCUE · RETRO PLATFORMER</div>
         <p class="lead">พานักผจญภัยวิ่ง กระโดด เก็บเหรียญ หลบมอนสเตอร์ เพื่อไปช่วยเพื่อนในฟองสบู่ ทุกรอบที่เล่นจะถูกบันทึกลงฐานข้อมูลและจัดอันดับผู้เล่น</p>
         <div class="row">${p ? `<span class="badge" style="font-size:15px">ผู้เล่น: ${esc(p.display_name)}</span><button class="btn ghost sm" onclick="openPicker()">เปลี่ยนผู้เล่น</button>`
-          : `<button class="btn green" onclick="openPicker()">เลือกหรือเพิ่มผู้เล่น</button><span class="small muted">ยังไม่เลือกผู้เล่น (เล่นได้ แต่ไม่บันทึกผล)</span>`}</div>
+        : `<button class="btn green" onclick="openPicker()">เลือกหรือเพิ่มผู้เล่น</button><span class="small muted">ยังไม่เลือกผู้เล่น (เล่นได้ แต่ไม่บันทึกผล)</span>`}</div>
       </div>
       <div class="stat-tiles" style="grid-template-columns:1fr">
         <div class="tile t1"><div class="k">ด่าน (ตาราง levels)</div><div class="v">1 ด่าน</div></div>
