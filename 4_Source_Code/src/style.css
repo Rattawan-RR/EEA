@@ -714,21 +714,34 @@ h3 {
   padding: 0;
   margin: 2px 0 6px;
   display: grid;
-  gap: 4px
+  gap: 6px;
 }
 
 .top3 li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  background: rgba(255, 255, 255, .7);
-  border-radius: 10px;
-  padding: 4px 8px
+  gap: 12px;
+  font-size: 14.5px;
+  background: rgba(255, 255, 255, .75);
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+
+.top3 li .rank-badge {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.top3 li span:not(.rank-badge) {
+  text-align: left;
+  font-weight: 500;
+  flex: 1;
 }
 
 .top3 li b {
-  margin-left: auto
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 /* ---------- รายการ/ตาราง ---------- */
@@ -828,7 +841,8 @@ table.tbl tr.me td {
   font-weight: 700;
   background: #edf2f7;
   color: var(--ink);
-  margin: 0 auto
+  margin: 0;
+  flex-shrink: 0;
 }
 
 .rank-1 {

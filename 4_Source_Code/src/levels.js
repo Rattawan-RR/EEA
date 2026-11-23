@@ -5,21 +5,38 @@
 'use strict';
 const LEVEL_DEFS = {
   meadow: {
-    no: 1, slug: 'meadow', name: 'Sakura Meadow', name_th: 'ทุ่งซากุระ', icon: '🌸', theme: 'day', cols: 150, time: 150, slimeSpeed: 55, difficulty: 1, minClear: 12, color: '#ff8fb8',
+    no: 1, slug: 'meadow', name: 'Sakura Meadow', name_th: 'ทุ่งซากุระ', icon: '🌸', theme: 'day', cols: 250, time: 180, slimeSpeed: 55, difficulty: 1, minClear: 12, color: '#ff8fb8',
     description: 'ด่านผจญภัยท่ามกลางทุ่งซากุระ วิ่ง กระโดด หลบมอนสเตอร์ และใช้สปริงเก็บเพชรเพื่อช่วยเพื่อนในฟองสบู่',
     build(L) {
-      L.ground(0, 22); L.coins(7, 8, 4); L.slime(15); L.plat(17, 7, 3); L.coins(17, 6, 3);
-      L.coins(23, 7, 3); L.ground(26, 44); L.plat(29, 7, 4); L.coins(29, 6, 4);
+      // โซน 1: เริ่มต้นทุ่งซากุระ
+      L.ground(0, 22); L.coins(7, 8, 3); L.slime(15); L.plat(17, 7, 3); L.coins(17, 6, 3);
+      L.coins(23, 7, 1); L.ground(26, 44); L.plat(29, 7, 4); L.coins(29, 6, 3);
       L.col(36, 9); L.col(37, 8); L.col(38, 8); L.slime(41); L.coins(36, 7, 1); L.coins(37, 6, 2);
-      L.ground(45, 58); L.spikes(47, 50); L.plat(46, 6, 5); L.coins(46, 5, 5);
-      L.item('spring', 54, 9); L.item('gem', 54, 2); L.coins(56, 8, 2); L.item('flag', 57, 9);
-      L.plat(60, 8, 5); L.coins(60, 7, 5); L.plat(65, 7, 4); L.coins(65, 6, 4);
+      L.ground(45, 58); L.spikes(47, 50); L.plat(46, 6, 5); L.coins(46, 5, 3);
+      L.item('spring', 54, 9); L.item('gem', 54, 2); L.coins(56, 8, 1); L.item('flag', 57, 9);
+
+      // โซน 2: เนินเขาและสะพานลอยฟ้า
+      L.plat(60, 8, 5); L.coins(60, 7, 3); L.plat(65, 7, 4); L.coins(65, 6, 3);
       L.ground(70, 89); L.slime(78); L.slime(85);
-      L.col(86, 9); L.col(87, 8); L.col(88, 7); L.col(89, 6); L.plat(90, 6, 6); L.coins(90, 5, 6); L.item('gem', 97, 3);
-      L.ground(100, 124); L.item('flag', 101, 9); L.slime(105); L.slime(111); L.slime(117); L.coins(103, 8, 8, 2);
-      L.plat(108, 6, 4); L.coins(108, 5, 4); L.plat(115, 6, 4); L.coins(115, 5, 4);
-      L.coins(125, 7, 3); L.ground(128, 149); L.col(131, 8); L.item('gem', 131, 6);
-      L.col(149, 0); L.goal(142);
+      L.col(86, 9); L.col(87, 8); L.col(88, 7); L.col(89, 6); L.plat(90, 6, 6); L.coins(90, 5, 3); L.item('gem', 97, 3);
+      L.ground(100, 124); L.item('flag', 101, 9); L.slime(105); L.slime(111); L.slime(117); L.coins(103, 8, 3, 2);
+      L.plat(108, 6, 4); L.coins(108, 5, 3); L.plat(115, 6, 4); L.coins(115, 5, 3);
+
+      // โซน 3: สวนลอยฟ้าและจุดกระโดดสปริงสูง (ส่วนขยาย)
+      L.ground(128, 145); L.item('spring', 132, 9); L.plat(135, 5, 4); L.coins(135, 4, 3);
+      L.spikes(141, 143); L.plat(140, 7, 4); L.coins(140, 6, 3);
+      L.ground(148, 172); L.item('flag', 149, 9); L.slime(155); L.slime(163);
+      L.col(158, 9); L.col(159, 8); L.col(160, 7); L.plat(161, 6, 5); L.coins(161, 5, 3);
+      L.item('spring', 168, 9); L.item('gem', 168, 2); L.plat(173, 7, 4); L.coins(173, 6, 3);
+
+      // โซน 4: ทางข้ามหุบเหวและช่วยเพื่อนที่เส้นชัย (ส่วนขยาย)
+      L.plat(180, 6, 4); L.plat(186, 6, 4); L.coins(186, 5, 3);
+      L.ground(192, 215); L.item('flag', 193, 9); L.slime(198); L.slime(207);
+      L.col(200, 9); L.col(201, 8); L.col(202, 7); L.plat(203, 5, 5); L.coins(203, 4, 3);
+      L.ground(218, 249); L.spikes(220, 222); L.plat(219, 7, 4); L.coins(219, 6, 3);
+      L.item('spring', 225, 9); L.item('gem', 225, 3);
+      L.slime(232); L.coins(230, 8, 2);
+      L.col(249, 0); L.goal(242);
     }
   }
 };
