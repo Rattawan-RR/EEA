@@ -221,37 +221,21 @@ async function saveScore() {
 // =====================================================================
 //  หน้าอันดับ (อ่านจาก View)
 // =====================================================================
-let rankTab = 'meadow';
 async function loadRanking() {
   const el = $('#view-ranking');
-  try { await ensureLevels(); } catch (e) { el.innerHTML = errorHtml(e, "go('ranking')"); return; }
   el.innerHTML = `<h2 class="sec" style="margin-top:6px">ตารางอันดับ</h2>
-    <div class="seg" id="rankSeg">
-      <button data-t="meadow" class="on">อันดับคะแนนสูงสุด (ทุ่งซากุระ)</button>
-      <button data-t="overall">สถิติผู้เล่นทั้งหมด</button>
-    </div>
     <div class="card" id="rankBody" style="margin-top:14px">${inlineLoading()}</div>`;
-  $$('#rankSeg button').forEach(b => b.onclick = () => { rankTab = b.dataset.t; renderRank(); });
   renderRank();
 }
 async function renderRank() {
-  $$('#rankSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === rankTab));
   const box = $('#rankBody'), me = App.player; box.innerHTML = inlineLoading();
   const name = r => `<b>${esc(r.display_name)}</b> <span class="muted small">@${esc(r.username)}</span>`;
   try {
-    if (rankTab === 'overall') {
-      const rows = (await App.db.playerStats()).filter(r => r.games_played > 0);
-      box.innerHTML = `<p class="small muted" style="margin:0 0 8px">ข้อมูลจาก View <b>v_player_stats</b> (LEFT JOIN players กับ scores แล้ว GROUP BY)</p>
+    const rows = (await App.db.playerStats()).filter(r => r.games_played > 0);
+    box.innerHTML = `<p class="small muted" style="margin:0 0 8px">ข้อมูลจาก View <b>v_player_stats</b> (LEFT JOIN players กับ scores แล้ว GROUP BY)</p>
       <div class="scroll-x"><table class="tbl"><thead><tr><th>อันดับ</th><th>ผู้เล่น</th><th style="text-align:right">คะแนนรวม</th><th style="text-align:right">สูงสุด</th><th style="text-align:right">สถานะ</th><th style="text-align:right">เล่น</th></tr></thead><tbody>
-        ${rows.map((r, i) => `<tr class="${me && r.player_id === me.player_id ? 'me' : ''}"><td class="rank">${medal(i + 1)}</td><td>${name(r)}</td><td style="text-align:right"><b>${fmt(r.total_score)}</b></td><td style="text-align:right">${fmt(r.best_score)}</td><td style="text-align:right">${r.levels_cleared > 0 ? 'ผ่านแล้ว' : 'ยังไม่ผ่าน'}</td><td style="text-align:right">${r.games_played} รอบ</td></tr>`).join('')}
+        ${rows.map((r, i) => `<tr class="${me && r.player_id === me.player_id ? 'me' : ''}"><td class="rank">${medal(i + 1)}</td><td>${name(r)}</td><td style="text-align:right"><b>${fmt(r.total_score)}</b></td><td style="text-align:right">${fmt(r.best_score)}</td><td style="text-align:right">${r.levels_cleared > 0 ? 'ผ่านแล้ว' : 'ยังไม่ผ่าน'}</td><td style="text-align:right">${r.games_played} รอบ</td></tr>`).join('') || '<tr><td colspan="6" class="muted">ยังไม่มีคะแนน</td></tr>'}
       </tbody></table></div>`;
-    } else {
-      const rows = await App.db.leaderboard(rankTab, 50);
-      box.innerHTML = `<p class="small muted" style="margin:0 0 8px">ข้อมูลจาก View <b>v_leaderboard</b> (JOIN 3 ตาราง แล้วใช้ RANK() จัดอันดับคะแนนสูงสุด)</p>
-      <div class="scroll-x"><table class="tbl"><thead><tr><th>อันดับ</th><th>ผู้เล่น</th><th style="text-align:right">คะแนนสูงสุด</th><th>ผ่านด่าน</th><th style="text-align:right">เล่น</th></tr></thead><tbody>
-        ${rows.map(r => `<tr class="${me && r.player_id === me.player_id ? 'me' : ''}"><td class="rank">${medal(r.rank)}</td><td>${name(r)}</td><td style="text-align:right"><b>${fmt(r.best_score)}</b></td><td>${r.cleared ? 'ผ่าน' : '—'}</td><td style="text-align:right">${r.plays} รอบ</td></tr>`).join('') || '<tr><td colspan="5" class="muted">ยังไม่มีคะแนน</td></tr>'}
-      </tbody></table></div><button class="btn sm" style="margin-top:10px" onclick="go('play-${rankTab}')">เริ่มเล่นเกม</button>`;
-    }
   } catch (e) { box.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
 }
 
