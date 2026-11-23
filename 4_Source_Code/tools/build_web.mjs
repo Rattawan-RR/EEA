@@ -41,4 +41,5 @@ window.EEA_CONFIG = {
     fs.copyFileSync(path.join(root, 'database', f), path.join(out, 'database', f));
   }
 }
+fs.writeFileSync(path.resolve(root, '../index.html'), html);
 console.log('Built index.html successfully:', (html.length / 1024).toFixed(1), 'KB');

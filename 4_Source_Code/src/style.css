@@ -47,8 +47,7 @@ nav.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 3px 10px rgba(5
 .chip.ok .dot{background:#2ec27e;box-shadow:0 0 0 4px rgba(46,194,126,.18)}
 .chip.demo .dot{background:#f5b301;box-shadow:0 0 0 4px rgba(245,179,1,.2)}
 .chip.err .dot{background:#e5484d;box-shadow:0 0 0 4px rgba(229,72,77,.18)}
-.user-btn{display:flex;align-items:center;gap:8px;border:0;background:#fff;padding:5px 12px 5px 5px;border-radius:999px;cursor:pointer;box-shadow:0 2px 8px rgba(52,98,160,.12);font-weight:600;max-width:200px}
-.user-btn .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--pink-l);font-size:19px;flex-shrink:0}
+.user-btn{display:flex;align-items:center;gap:8px;border:0;background:#fff;padding:8px 16px;border-radius:999px;cursor:pointer;box-shadow:0 2px 8px rgba(52,98,160,.12);font-weight:600;max-width:220px}
 .user-btn span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon-btn{border:0;background:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;box-shadow:0 2px 8px rgba(52,98,160,.12);font-size:18px}
 
@@ -137,7 +136,11 @@ table.tbl td{background:#fff;padding:9px 10px;vertical-align:middle}
 table.tbl td:first-child{border-radius:12px 0 0 12px}
 table.tbl td:last-child{border-radius:0 12px 12px 0}
 table.tbl tr.me td{background:#fff6dc}
-.rank{font-weight:700;width:44px;text-align:center;font-size:18px}
+.rank{font-weight:700;width:44px;text-align:center;font-size:16px}
+.rank-badge{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:13px;font-weight:700;background:#edf2f7;color:var(--ink);margin:0 auto}
+.rank-1{background:#ffeaa7;color:#b7791f}
+.rank-2{background:#e2e8f0;color:#4a5568}
+.rank-3{background:#feebc8;color:#c05621}
 .scroll-x{overflow-x:auto}
 table.data{border-collapse:collapse;font-size:13px;width:100%;background:#fff;border-radius:12px;overflow:hidden}
 table.data th,table.data td{padding:7px 9px;border-bottom:1px solid #eef1f6;text-align:left;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
