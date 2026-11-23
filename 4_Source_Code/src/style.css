@@ -1617,12 +1617,9 @@ footer.foot {
     display: none
   }
 
-  .user-btn span.nm {
-    display: none
-  }
-
   .user-btn {
-    padding: 5px
+    padding: 6px 10px;
+    font-size: 13px;
   }
 
   .title-eea {
