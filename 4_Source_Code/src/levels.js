@@ -1,5 +1,5 @@
 /* =====================================================================
-   Bubble Rescue — levels.js : ออกแบบด่าน 1 ด่าน + ธีม + สูตรคะแนน
+   Bubble Rescue — levels.js : ออกแบบด่าน 2 ด่าน + ธีม + สูตรคะแนน
    (ไฟล์นี้ใช้ได้ทั้งในเบราว์เซอร์และ Node — ไม่มีโค้ดวาดภาพ)
    ===================================================================== */
 'use strict';
@@ -38,9 +38,50 @@ const LEVEL_DEFS = {
       L.slime(232); L.coins(230, 8, 2);
       L.col(249, 0); L.goal(242);
     }
+  },
+  sunset: {
+    no: 2, slug: 'sunset', name: 'Sunset Hills', name_th: 'เนินเขายามเย็น', icon: '🌅', theme: 'sunset', cols: 190, time: 150, slimeSpeed: 75, difficulty: 2, minClear: 15, color: '#ff8a5b',
+    description: 'ด่านเนินเขายามเย็น กระโดดข้ามหุบเหว หลบหนามและสไลม์ที่เร็วขึ้น เพื่อช่วยเพื่อนในฟองสบู่ก่อนตะวันลับขอบฟ้า',
+    build(L) {
+      // โซน 1: เนินเขายามเย็น (13 เหรียญ)
+      L.ground(0, 18); L.coins(7, 8, 3); L.slime(13); L.plat(14, 7, 4); L.coins(14, 6, 3);
+      L.ground(22, 42); L.col(26, 9); L.col(27, 8); L.col(28, 8); L.coins(27, 6, 2);
+      L.spikes(30, 31); L.plat(29, 7, 4); L.coins(29, 6, 3); L.slime(38);
+      L.coins(43, 7, 2);
+
+      // โซน 2: สะพานกลางหุบเหว (15 เหรียญ)
+      L.ground(46, 62); L.item('flag', 47, 9);
+      L.spikes(51, 54); L.plat(50, 7, 5); L.coins(51, 6, 3);
+      L.item('spring', 58, 9); L.item('gem', 58, 2);
+      L.plat(64, 8, 4); L.coins(64, 7, 3);
+      L.plat(70, 6, 4); L.coins(70, 5, 3);
+      L.plat(76, 7, 4); L.coins(76, 6, 3);
+      L.ground(82, 98); L.slime(88); L.slime(94);
+      L.plat(86, 6, 5); L.coins(87, 5, 3); L.item('gem', 92, 3);
+      L.item('flag', 97, 9);
+
+      // โซน 3: ขั้นบันไดแสงสนธยา (10 เหรียญ)
+      L.plat(100, 8, 4); L.coins(101, 7, 2);
+      L.ground(106, 126); L.spikes(110, 112); L.plat(109, 7, 4); L.coins(109, 6, 3);
+      L.slime(117); L.slime(122);
+      L.col(124, 9); L.col(125, 8); L.col(126, 7);
+      L.plat(129, 6, 5); L.coins(130, 5, 3);
+      L.plat(136, 7, 4); L.coins(137, 6, 2);
+      L.item('spring', 138, 6); L.item('gem', 141, 2);
+
+      // โซน 4: ยอดเขาก่อนค่ำและเส้นชัย (9 เหรียญ → รวม 47 เหรียญ)
+      L.ground(143, 165); L.item('flag', 144, 9);
+      L.slime(150); L.slime(157);
+      L.plat(149, 6, 4); L.coins(149, 5, 3);
+      L.spikes(159, 161); L.plat(158, 7, 4); L.coins(158, 6, 3);
+      L.ground(168, 189);
+      L.item('spring', 171, 9); L.item('gem', 171, 2);
+      L.slime(176); L.coins(174, 8, 3);
+      L.col(189, 0); L.goal(183);
+    }
   }
 };
-const LEVEL_ORDER = ['meadow'];
+const LEVEL_ORDER = ['meadow', 'sunset'];
 
 // สร้างข้อมูลด่าน (ตาราง tile, ไอเท็ม, ศัตรู) จากคำนิยาม
 function buildLevelData(def, T = 45) {

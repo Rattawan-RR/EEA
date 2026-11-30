@@ -11,7 +11,7 @@ const medal = r => r <= 3 ? `<span class="rank-badge rank-${r}">${r}</span>` : `
 async function ensureLevels() {
   if (!App.levels.length) {
     const all = await App.db.levels();
-    App.levels = all.filter(l => l.slug === 'meadow');
+    App.levels = all.filter(l => LEVEL_ORDER.includes(l.slug));
     if (!App.levels.length && all.length) App.levels = [all[0]];
   }
   return App.levels;
@@ -88,30 +88,20 @@ async function loadHome() {
   if (!el.dataset.ready) el.innerHTML = loadingHtml();
   try {
     await ensureLevels();
-    const [levels, cnt] = await Promise.all([Promise.resolve(App.levels), App.db.counts()]);
-    const l = levels[0] || { slug: 'meadow', level_no: 1, name_th: 'ทุ่งซากุระ', difficulty: 1, time_limit_sec: 150, total_coins: 58 };
-    const tops = await App.db.leaderboard(l.slug, 3);
+    const levels = App.levels.length ? App.levels : [
+      { slug: 'meadow', level_no: 1, name_th: 'ทุ่งซากุระ', difficulty: 1, time_limit_sec: 180, total_coins: 58 },
+      { slug: 'sunset', level_no: 2, name_th: 'เนินเขายามเย็น', difficulty: 2, time_limit_sec: 150, total_coins: 47 }
+    ];
+    const [cnt, topLists] = await Promise.all([
+      App.db.counts(),
+      Promise.all(levels.map(l => App.db.leaderboard(l.slug, 3)))
+    ]);
     if (App.view !== 'home') return;
     stopPreviews(); el.dataset.ready = 1;
     const p = App.player;
-    const d = LEVEL_DEFS[l.slug] || {};
-    el.innerHTML = `
-    <section class="hero">
-      <div class="card hero-main">
-        <h1 class="title-eea">กลุ่ม EEA</h1>
-        <div class="subtitle-eea">BUBBLE RESCUE · RETRO PLATFORMER</div>
-        <p class="lead">พานักผจญภัยวิ่ง กระโดด เก็บเหรียญ หลบมอนสเตอร์ เพื่อไปช่วยเพื่อนในฟองสบู่ ทุกรอบที่เล่นจะถูกบันทึกลงฐานข้อมูลและจัดอันดับผู้เล่น</p>
-        <div class="row">${p ? `<span class="badge" style="font-size:15px">ผู้เล่น: ${esc(p.display_name)}</span><button class="btn ghost sm" onclick="openPicker()">เปลี่ยนผู้เล่น</button>`
-        : `<button class="btn green" onclick="openPicker()">เลือกหรือเพิ่มผู้เล่น</button><span class="small muted">ยังไม่เลือกผู้เล่น (เล่นได้ แต่ไม่บันทึกผล)</span>`}</div>
-      </div>
-      <div class="stat-tiles" style="grid-template-columns:1fr">
-        <div class="tile t1"><div class="k">ด่าน (ตาราง levels)</div><div class="v">1 ด่าน</div></div>
-        <div class="tile t2"><div class="k">ผู้เล่น (ตาราง players)</div><div class="v">${fmt(cnt.players)}</div></div>
-        <div class="tile t3"><div class="k">ผลการเล่น (ตาราง scores)</div><div class="v">${fmt(cnt.scores)}</div></div>
-      </div>
-    </section>
-    <h2 class="sec" id="levels">ด่านผจญภัย</h2>
-    <div style="max-width:680px;margin:0 auto">
+    const cards = levels.map((l, idx) => {
+      const d = LEVEL_DEFS[l.slug] || {}, tops = topLists[idx] || [];
+      return `
       <article class="card game-card" style="box-shadow:0 8px 24px rgba(0,0,0,0.08)">
         <div class="thumb" style="height:220px;cursor:pointer" onclick="go('play-${l.slug}')">
           <canvas data-prev="${l.slug}"></canvas>
@@ -123,12 +113,29 @@ async function loadHome() {
             <div class="stars" style="font-size:18px" title="ความยาก ${l.difficulty}/5">${'★'.repeat(l.difficulty)}${'☆'.repeat(5 - l.difficulty)}</div>
           </div>
           <div class="desc" style="font-size:15px;margin:8px 0 14px">${esc(d.description || '')}</div>
-          <div class="mini-stats" style="font-size:14px;margin-bottom:16px"><span>เวลาจำกัด ${l.time_limit_sec} วินาที</span><span>${l.total_coins} เหรียญ</span></div>
+          <div class="mini-stats" style="font-size:14px;margin-bottom:16px"><span>เวลาจำกัด ${d.time || l.time_limit_sec} วินาที</span><span>${l.total_coins} เหรียญ</span></div>
           <ul class="top3" style="margin-bottom:18px">${tops.map(r => `<li>${medal(r.rank)}<span>${esc(r.display_name)}</span><b>${fmt(r.best_score)}</b></li>`).join('') || '<li class="muted">ยังไม่มีคนเล่น</li>'}</ul>
           <button class="btn green" style="font-size:18px;padding:12px 24px;width:100%" onclick="go('play-${l.slug}')">เริ่มเล่นเกม (${esc(l.name_th)})</button>
         </div>
-      </article>
-    </div>`;
+      </article>`;
+    }).join('');
+    el.innerHTML = `
+    <section class="hero">
+      <div class="card hero-main">
+        <h1 class="title-eea">กลุ่ม EEA</h1>
+        <div class="subtitle-eea">BUBBLE RESCUE · RETRO PLATFORMER</div>
+        <p class="lead">พานักผจญภัยวิ่ง กระโดด เก็บเหรียญ หลบมอนสเตอร์ เพื่อไปช่วยเพื่อนในฟองสบู่ ทุกรอบที่เล่นจะถูกบันทึกลงฐานข้อมูลและจัดอันดับผู้เล่น</p>
+        <div class="row">${p ? `<span class="badge" style="font-size:15px">ผู้เล่น: ${esc(p.display_name)}</span><button class="btn ghost sm" onclick="openPicker()">เปลี่ยนผู้เล่น</button>`
+        : `<button class="btn green" onclick="openPicker()">เลือกหรือเพิ่มผู้เล่น</button><span class="small muted">ยังไม่เลือกผู้เล่น (เล่นได้ แต่ไม่บันทึกผล)</span>`}</div>
+      </div>
+      <div class="stat-tiles" style="grid-template-columns:1fr">
+        <div class="tile t1"><div class="k">ด่าน (ตาราง levels)</div><div class="v">${levels.length} ด่าน</div></div>
+        <div class="tile t2"><div class="k">ผู้เล่น (ตาราง players)</div><div class="v">${fmt(cnt.players)}</div></div>
+        <div class="tile t3"><div class="k">ผลการเล่น (ตาราง scores)</div><div class="v">${fmt(cnt.scores)}</div></div>
+      </div>
+    </section>
+    <h2 class="sec" id="levels">ด่านผจญภัย</h2>
+    <div class="grid g2">${cards}</div>`;
     $$('canvas[data-prev]', el).forEach(cv => App.previews.push(new BubbleGame(cv, { demo: true, level: cv.dataset.prev })));
   } catch (e) { el.innerHTML = errorHtml(e, "go('home')"); }
 }
