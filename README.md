@@ -1,60 +1,76 @@
-# Bubble Rescue: งานกลุ่ม EEA
+# Bubble Rescue (กลุ่ม EEA)
 ### การออกแบบและประยุกต์ใช้งานระบบจัดการฐานข้อมูล (Database Design and Application)
 
-ระบบจัดการฐานข้อมูลที่ใช้คือ **PostgreSQL บน Supabase** (แผนฟรี)
+เว็บแอปพลิเคชันเกมผจญภัย 2 มิติ (Retro Platformer) พร้อมระบบบันทึกคะแนนและจัดอันดับผู้เล่นแบบเรียลไทม์บน **PostgreSQL (Supabase)** โดยมี **โหมดเดโมจำลองฐานข้อมูลในเบราว์เซอร์** เมื่อไม่ได้ตั้งค่าเซิร์ฟเวอร์
 
-- ฐานข้อมูลมี 3 ตาราง คือ `levels` `players` และ `scores`
-- ตัวระบบเป็นเกม 3 ด่านที่เล่นบนเว็บเบราว์เซอร์
+---
 
-## สิ่งที่อยู่ในชุดส่งงาน
+## โครงสร้างสถาปัตยกรรมระบบ (System Architecture)
 
-| โฟลเดอร์ | เนื้อหา |
+```text
+[ ผู้เล่น / Web Browser ]
+        │
+        ├── index.html          (โครงสร้าง HTML)
+        ├── css/style.css       (สไตล์และแอนิเมชัน)
+        └── js/
+             ├── app.js         (ควบคุมหน้าเว็บ: เล่นเกม, อันดับ, จัดการผู้เล่น CRUD)
+             ├── levels.js      (ออกแบบด่าน 1 ทุ่งซากุระ & ด่าน 2 เนินเขายามเย็น + สูตรคะแนน)
+             ├── engine.js      (Game Loop, Input, Particles, Canvas Helpers)
+             ├── game_bubble.js (ฟิสิกส์ตัวละคร มอนสเตอร์ เส้นชัย และ HUD)
+             └── core.js        (ระบบเสียง + Data Access Layer: เลือกระหว่าง 2 Backend)
+                    │
+                    ├──[มี config.js]──> SupabaseBackend (REST API: GET/POST/PATCH/DELETE)
+                    │                        └── PostgreSQL (Supabase) + Row Level Security
+                    │                             ├── Tables: levels, players, scores
+                    │                             └── Views : v_leaderboard, v_player_stats
+                    │
+                    └──[ไม่มี config.js]─> LocalBackend (จำลองตาราง/View/CHECK ใน LocalStorage)
+```
+
+---
+
+## โครงสร้างไฟล์ (แยก HTML, CSS, JS, SQL และ Node.js ชัดเจน)
+
+| โฟลเดอร์ / ไฟล์ | หน้าที่ |
 | --- | --- |
-| `1_Report/` | รายงานฉบับ Word (`.docx`) ซึ่งแก้ไขได้ และฉบับ PDF<br>ใช้ TH Sarabun New 16 pt เนื้อหาหลักบทที่ 1–5 รวม 16 หน้า |
-| `2_Slides/` | สไลด์ 16:9 ฉบับ PowerPoint และ PDF<br>มีปก 1 หน้า เนื้อหา 9 หน้า และหน้าปิด 1 หน้า ครบ 5 หัวข้อ<br>มีบทพูดอยู่ใน Speaker Notes |
-| `3_Game_Database/EEA-Game-Platform/` | ตัวระบบ ได้แก่ `index.html`, `config.js` และสคริปต์ SQL `database/00–06`<br>มีคู่มือติดตั้งอยู่ใน README ของโฟลเดอร์นี้ |
-| `4_Source_Code/` | ซอร์สโค้ดหน้าเว็บ (`src/`) สคริปต์สร้างไฟล์ (`tools/`) สคริปต์ SQL (`database/`)<br>ข้อมูลตัวอย่าง (`data/`) และชุดทดสอบ SQL (`test/`) |
+| `index.html` | โครงสร้างหน้าเว็บหลัก (HTML) |
+| `css/style.css` | สไตล์และแอนิเมชันของหน้าเว็บ (CSS) |
+| `js/` | โค้ด JavaScript แยกตามโมดูล (`core.js`, `levels.js`, `engine.js`, `game_bubble.js`, `app.js`, `seed_data.js`) |
+| `config.js` | ตั้งค่า `SUPABASE_URL` และ `Publishable key` (`sb_publishable_...`) |
+| `database/00_setup_all.sql` | สคริปต์รวมสำหรับติดตั้งฐานข้อมูลทั้งหมดในครั้งเดียว (ไฟล์ `01`–`04` รวมกัน) |
+| `database/01_schema.sql` | สร้าง 3 ตาราง: `levels`, `players`, `scores` พร้อม PK, FK (`ON DELETE CASCADE`) และ `CHECK` |
+| `database/02_views.sql` | สร้าง View: `v_leaderboard` (JOIN 3 ตาราง + `RANK()`) และ `v_player_stats` (`LEFT JOIN` + `GROUP BY`) |
+| `database/03_security.sql` | เปิด Row Level Security (RLS) และกำหนดสิทธิ์ `GRANT` / `POLICY` |
+| `database/04_seed.sql` | ข้อมูลตัวอย่างสมมติ (`levels` 3 แถว, `players` 10 แถว, `scores` 42 แถว) |
+| `database/05_crud_demo.sql` | ตัวอย่างคำสั่ง SQL CRUD (`INSERT`, `SELECT`, `UPDATE`, `DELETE`) |
+| `database/06_test_cases.sql` | ชุดทดสอบ SQL อัตโนมัติ 15 กรณี (Rollback อัตโนมัติเมื่อจบ) |
+| `data/` | ข้อมูลตัวอย่าง JSON (`seed.json`) และ Data Dictionary (`dictionary.json`) |
+| `tools/` + `package.json` | สคริปต์ Node.js (`dev_server.mjs`, `check_project.mjs`, `build_sql.mjs`) |
 
-## ต้องแก้ก่อนส่ง (ทำเครื่องหมายสีเหลืองไว้ในรายงาน)
+---
 
-1. แก้ปกรายงาน โดยใส่ชื่อผู้สอน รหัสและชื่อรายวิชา ภาคการศึกษา และชื่อภาควิชา คณะ มหาวิทยาลัย
-   - สไลด์หน้าแรกมีช่องเดียวกัน ต้องแก้ด้วย
-2. ตรวจตัวสะกดชื่อและรหัสนักศึกษาของสมาชิกทั้ง 3 คน
-3. แก้ภาคผนวก ค (การแบ่งงาน) ให้ตรงกับงานที่แต่ละคนทำจริง แล้วลบบรรทัดหมายเหตุสีเหลืองออก
-4. ถ้าแก้ไฟล์ Word แล้ว ให้ Export เป็น PDF ใหม่
+## ด่านที่มีในเกม
 
-## เปิดใช้งานแบบเร็ว
+1. **ด่าน 1 · ทุ่งซากุระ (`meadow`)** — ความยาว 250 คอลัมน์, เวลา 180 วินาที, 58 เหรียญ
+2. **ด่าน 2 · เนินเขายามเย็น (`sunset`)** — ความยาว 190 คอลัมน์, เวลา 150 วินาที, 47 เหรียญ
 
-- **โหมดเดโม:** ดับเบิลคลิก `3_Game_Database/EEA-Game-Platform/index.html` ได้ทันที
-  - ข้อมูลจะเก็บอยู่ในเครื่องนั้นเท่านั้น
-- **ฐานข้อมูลกลาง (ทุกเครื่องเห็นข้อมูลชุดเดียวกัน):**
-  1. รัน `database/00_setup_all.sql` ใน Supabase SQL Editor
-  2. ใส่ Project URL และ **Publishable key** ใน `config.js`
-- **ตรวจผลก่อนนำเสนอ:**
-  - หน้า “🗄️ ฐานข้อมูล” → ปุ่ม “🧪 รันทดสอบ CRUD อัตโนมัติ” ต้องผ่าน 10/10
-  - ไฟล์ `06_test_cases.sql` ต้องผ่าน 15/15
-- **ก่อนวันนำเสนอ:** โปรเจกต์ Supabase แผนฟรีจะถูกพักถ้าไม่มีการใช้งาน 1 สัปดาห์ ให้กด Restore ใน Dashboard ล่วงหน้า
+---
 
-## ความปลอดภัยของข้อมูล (ข้อกำหนดข้อ 8)
+## วิธีรันและใช้งาน
 
-- ผู้เล่นตัวอย่างทั้งหมดเป็นข้อมูลสมมติ
-- ระบบนี้ไม่มีรหัสผ่านผู้ใช้
-- `config.js` ส่งมาแบบว่างไว้ และเว็บจะไม่ยอมใช้ Secret key (`sb_secret_…`)
-- รหัสผ่านฐานข้อมูลของ Supabase ให้เก็บไว้เอง ห้ามใส่ลงในไฟล์ใด ๆ
+1. **เปิดใช้งานทันที:** เปิด [index.html](index.html) หรือเข้าผ่านลิงก์ที่ Deploy บน Vercel
+2. **รันด้วย Node.js:**
+   - `npm run serve` — เปิดเซิร์ฟเวอร์จำลองในเครื่องที่ `http://127.0.0.1:5512/`
+   - `npm run check` — ตรวจสอบ Syntax JS, จำนวนเหรียญ และความถูกต้องของโครงสร้างไฟล์
+   - `npm run build:sql` — สร้าง `04_seed.sql`, `00_setup_all.sql` และ `js/seed_data.js` ใหม่จาก `data/seed.json`
+3. **ติดตั้งฐานข้อมูลบน Supabase ใหม่:**
+   - เปิด **SQL Editor** ใน Supabase -> วางเนื้อหาจาก `database/00_setup_all.sql` แล้วกด **Run**
+   - นำ Project URL และ **Publishable key** มาใส่ใน `config.js`
 
-## ฟอนต์
+---
 
-รายงานและสไลด์ใช้ **TH Sarabun New** (ฟอนต์แห่งชาติ แจกฟรีโดย SIPA)
+## ความปลอดภัยของข้อมูล
 
-- ถ้าเครื่องที่ใช้นำเสนอไม่มีฟอนต์นี้ ให้ใช้ไฟล์ PDF ซึ่งฝังฟอนต์ไว้แล้ว
-
-## ตรวจสคริปต์ SQL ในเครื่อง (ไม่บังคับ)
-
-ใช้ Node.js 18 ขึ้นไป รันคำสั่งในโฟลเดอร์ `4_Source_Code`:
-
-```
-npm i @electric-sql/pglite
-node test/pg_files.mjs
-```
-
-คำสั่งนี้รันไฟล์ SQL ทั้งหมดบน PostgreSQL จำลอง แล้วแสดงผลทดสอบ 15 กรณี
+- ผู้เล่นตัวอย่างทั้งหมดใน `database/04_seed.sql` และ `data/seed.json` เป็นข้อมูลสมมติ
+- ระบบเปิด RLS ทั้ง 3 ตาราง: อ่าน `levels` ได้อย่างเดียว, เพิ่ม/ดู `scores` ได้แต่แก้/ลบไม่ได้, และจัดการผู้เล่น (CRUD) ได้ในตาราง `players`
+- ใช้เฉพาะ Publishable key ในฝั่งหน้าเว็บ (ระบบปฏิเสธ Secret key อัตโนมัติ)

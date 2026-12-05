@@ -1,0 +1,200 @@
+[
+    {
+        "table": "levels",
+        "description": "ด่านของเกม",
+        "columns": [
+            {
+                "name": "level_id",
+                "type": "integer",
+                "nullable": false,
+                "default": "IDENTITY",
+                "keys": "PK",
+                "check": "",
+                "description": "รหัสด่าน (PK)"
+            },
+            {
+                "name": "level_no",
+                "type": "smallint",
+                "nullable": false,
+                "default": "",
+                "keys": "UNIQUE",
+                "check": "(level_no >= 1) AND (level_no <= 10)",
+                "description": "ลำดับด่าน 1-10 (ห้ามซ้ำ)"
+            },
+            {
+                "name": "slug",
+                "type": "character varying(20)",
+                "nullable": false,
+                "default": "",
+                "keys": "UNIQUE",
+                "check": "",
+                "description": "รหัสด่านภาษาอังกฤษที่เกมใช้ เช่น meadow"
+            },
+            {
+                "name": "name_th",
+                "type": "character varying(60)",
+                "nullable": false,
+                "default": "",
+                "keys": "",
+                "check": "",
+                "description": "ชื่อด่านภาษาไทย"
+            },
+            {
+                "name": "difficulty",
+                "type": "smallint",
+                "nullable": false,
+                "default": "1",
+                "keys": "",
+                "check": "(difficulty >= 1) AND (difficulty <= 5)",
+                "description": "ระดับความยาก 1-5"
+            },
+            {
+                "name": "time_limit_sec",
+                "type": "smallint",
+                "nullable": false,
+                "default": "150",
+                "keys": "",
+                "check": "(time_limit_sec >= 30) AND (time_limit_sec <= 600)",
+                "description": "เวลาจำกัดของด่าน (วินาที)"
+            },
+            {
+                "name": "total_coins",
+                "type": "smallint",
+                "nullable": false,
+                "default": "",
+                "keys": "",
+                "check": "total_coins >= 0",
+                "description": "จำนวนเหรียญทั้งหมดในด่าน"
+            }
+        ]
+    },
+    {
+        "table": "players",
+        "description": "ผู้เล่น",
+        "columns": [
+            {
+                "name": "player_id",
+                "type": "integer",
+                "nullable": false,
+                "default": "IDENTITY",
+                "keys": "PK",
+                "check": "",
+                "description": "รหัสผู้เล่น (PK)"
+            },
+            {
+                "name": "username",
+                "type": "character varying(20)",
+                "nullable": false,
+                "default": "",
+                "keys": "UNIQUE",
+                "check": "username ~ '^[a-z0-9_]{3,20}$'",
+                "description": "ชื่อผู้ใช้ a-z 0-9 _ ยาว 3-20 ตัว (ห้ามซ้ำ)"
+            },
+            {
+                "name": "display_name",
+                "type": "character varying(40)",
+                "nullable": false,
+                "default": "",
+                "keys": "",
+                "check": "length(trim(display_name)) > 0",
+                "description": "ชื่อที่แสดงในเกม"
+            },
+            {
+                "name": "created_at",
+                "type": "timestamp with time zone",
+                "nullable": false,
+                "default": "now()",
+                "keys": "",
+                "check": "",
+                "description": "วันเวลาที่เพิ่มผู้เล่น"
+            }
+        ]
+    },
+    {
+        "table": "scores",
+        "description": "ผลการเล่นแต่ละรอบ",
+        "columns": [
+            {
+                "name": "score_id",
+                "type": "integer",
+                "nullable": false,
+                "default": "IDENTITY",
+                "keys": "PK",
+                "check": "",
+                "description": "รหัสผลการเล่น (PK)"
+            },
+            {
+                "name": "player_id",
+                "type": "integer",
+                "nullable": false,
+                "default": "",
+                "keys": "FK → players",
+                "check": "",
+                "description": "ผู้เล่น (FK → players) ลบผู้เล่นแล้วลบผลตาม"
+            },
+            {
+                "name": "level_id",
+                "type": "integer",
+                "nullable": false,
+                "default": "",
+                "keys": "FK → levels",
+                "check": "",
+                "description": "ด่านที่เล่น (FK → levels)"
+            },
+            {
+                "name": "score",
+                "type": "integer",
+                "nullable": false,
+                "default": "",
+                "keys": "",
+                "check": "(score >= 0) AND (score <= 20000)",
+                "description": "คะแนนของรอบนี้ 0-20000"
+            },
+            {
+                "name": "coins",
+                "type": "smallint",
+                "nullable": false,
+                "default": "0",
+                "keys": "",
+                "check": "(coins >= 0) AND (coins <= 100)",
+                "description": "จำนวนเหรียญที่เก็บได้"
+            },
+            {
+                "name": "hearts_left",
+                "type": "smallint",
+                "nullable": false,
+                "default": "0",
+                "keys": "",
+                "check": "(hearts_left >= 0) AND (hearts_left <= 3)",
+                "description": "หัวใจที่เหลือ 0-3"
+            },
+            {
+                "name": "time_used_sec",
+                "type": "numeric(5,1)",
+                "nullable": false,
+                "default": "",
+                "keys": "",
+                "check": "(time_used_sec > 0) AND (time_used_sec <= 600)",
+                "description": "เวลาที่ใช้ (วินาที)"
+            },
+            {
+                "name": "is_cleared",
+                "type": "boolean",
+                "nullable": false,
+                "default": "false",
+                "keys": "",
+                "check": "",
+                "description": "ผ่านด่านหรือไม่ (ผ่านด่านต้องมีหัวใจอย่างน้อย 1)"
+            },
+            {
+                "name": "played_at",
+                "type": "timestamp with time zone",
+                "nullable": false,
+                "default": "now()",
+                "keys": "",
+                "check": "",
+                "description": "วันเวลาที่เล่น"
+            }
+        ]
+    }
+]

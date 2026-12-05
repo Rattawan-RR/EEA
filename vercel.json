@@ -1,16 +1,3 @@
 {
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/3_Game_Database/EEA-Game-Platform/index.html"
-    },
-    {
-      "source": "/config.js",
-      "destination": "/3_Game_Database/EEA-Game-Platform/config.js"
-    },
-    {
-      "source": "/database/:match*",
-      "destination": "/3_Game_Database/EEA-Game-Platform/database/:match*"
-    }
-  ]
+  "cleanUrls": true
 }
