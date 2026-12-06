@@ -153,6 +153,10 @@ a {
   z-index: 1
 }
 
+body.playing #petals {
+  display: none
+}
+
 /* ---------- แถบบน ---------- */
 .topbar {
   position: sticky;

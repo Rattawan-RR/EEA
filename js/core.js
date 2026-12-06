@@ -169,85 +169,54 @@ const Sound = {
 };
 
 // =====================================================================
-//  3. เอฟเฟกต์กลีบซากุระลอยในฉากหลัง
+//  3. เอฟเฟกต์กลีบซากุระในฉากหลัง (ภาพนิ่ง)
 // =====================================================================
 const Petals = {
   init() {
     const canvas = $('#petals');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    let width = 0;
-    let height = 0;
-    const petals = [];
+    const petalCount = innerWidth < 700 ? 14 : 24;
 
-    const resize = () => {
+    // สุ่มตำแหน่งกลีบซากุระแบบสัดส่วนคงที่ (ไม่ขยับเมื่อวาดซ้ำ)
+    const petals = Array.from({ length: petalCount }, () => ({
+      rx: Math.random(),
+      ry: Math.random(),
+      size: 5 + Math.random() * 7,
+      rot: Math.random() * Math.PI * 2,
+      tilt: 0.6 + Math.random() * 0.4
+    }));
+
+    const drawStatic = () => {
       const dpr = Math.min(2, devicePixelRatio || 1);
-      width = innerWidth;
-      height = innerHeight;
+      const width = innerWidth;
+      const height = innerHeight;
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    resize();
-    addEventListener('resize', resize);
-
-    const petalCount = innerWidth < 700 ? 16 : 30;
-    for (let i = 0; i < petalCount; i++) {
-      petals.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        size: 5 + Math.random() * 7,
-        vy: 18 + Math.random() * 28,
-        vx: 8 + Math.random() * 18,
-        rot: Math.random() * 6,
-        vr: (Math.random() - 0.5) * 2,
-        wave: Math.random() * 6
-      });
-    }
-
-    let lastTime = performance.now();
-    const loop = now => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
       ctx.clearRect(0, 0, width, height);
 
-      if (!document.body.classList.contains('playing')) {
-        for (const p of petals) {
-          p.y += p.vy * dt;
-          p.wave += dt * 1.3;
-          p.x += (p.vx + Math.sin(p.wave) * 14) * dt;
-          p.rot += p.vr * dt;
+      for (const p of petals) {
+        ctx.save();
+        ctx.translate(p.rx * width, p.ry * height);
+        ctx.rotate(p.rot);
+        ctx.scale(1, p.tilt);
 
-          if (p.y > height + 20) {
-            p.y = -20;
-            p.x = Math.random() * width - 100;
-          }
-          if (p.x > width + 20) {
-            p.x = -20;
-          }
+        ctx.fillStyle = 'rgba(255, 170, 200, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.scale(1, 0.6 + 0.4 * Math.sin(p.wave * 2));
-
-          ctx.fillStyle = 'rgba(255, 170, 200, 0.75)';
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.size, p.size * 0.62, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = 'rgba(255, 220, 232, 0.9)';
-          ctx.beginPath();
-          ctx.ellipse(-p.size * 0.25, -p.size * 0.1, p.size * 0.45, p.size * 0.25, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
+        ctx.fillStyle = 'rgba(255, 220, 232, 0.88)';
+        ctx.beginPath();
+        ctx.ellipse(-p.size * 0.25, -p.size * 0.1, p.size * 0.45, p.size * 0.25, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
-      requestAnimationFrame(loop);
     };
 
-    requestAnimationFrame(loop);
+    drawStatic();
+    addEventListener('resize', drawStatic);
   }
 };
 

@@ -207,9 +207,25 @@ class GameBase {
     this.resize();
     this.reset();
 
-    this._onResize = () => this.resize();
+    this._onResize = () => {
+      this.resize();
+      if (this.demo) this.renderStatic();
+    };
     addEventListener('resize', this._onResize);
-    this._raf = requestAnimationFrame(this._frame);
+
+    // หน้าต่างตัวอย่างบนหน้าแรก: วาดเป็นภาพนิ่ง 1 เฟรม ไม่ต้องวนลูปขยับ
+    if (this.demo) {
+      this.renderStatic();
+    } else {
+      this._raf = requestAnimationFrame(this._frame);
+    }
+  }
+
+  renderStatic() {
+    if (this.dead) return;
+    const c = this.ctx;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.render(c);
   }
 
   resize() {
@@ -220,7 +236,7 @@ class GameBase {
   }
 
   destroy() {
-    cancelAnimationFrame(this._raf);
+    if (this._raf) cancelAnimationFrame(this._raf);
     removeEventListener('resize', this._onResize);
     this.dead = true;
   }
