@@ -12,21 +12,6 @@
 // ปุ่มคีย์บอร์ดที่แสดงใต้จอเกม
 const KEYS_HTML = '<kbd>←</kbd> <kbd>→</kbd> เดิน · <kbd>Space</kbd> / <kbd>↑</kbd> กระโดด · <kbd>P</kbd> พัก';
 
-// ไอคอน SVG ลำโพงสำหรับปุ่ม #muteBtn ใน index.html
-const SOUND_ICON_ON = `
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-    <path d="M19 5a10 10 0 0 1 0 14" />
-  </svg>`;
-
-const SOUND_ICON_OFF = `
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-    <line x1="23" y1="9" x2="17" y2="15" />
-    <line x1="17" y1="9" x2="23" y2="15" />
-  </svg>`;
-
 // ตัวแปรสถานะกลางของทั้งเว็บ (App.db เก็บ SupabaseBackend หรือ LocalBackend จาก core.js)
 const App = {
   db: null,
@@ -165,30 +150,6 @@ function stopGame() {
   document.body.classList.remove('playing');
 }
 
-function renderTop() {
-  const chip = $('#connChip');
-  const db = App.db;
-
-  if (App.blocked) {
-    chip.className = 'chip err';
-    chip.innerHTML = '<span class="dot"></span><span class="lbl">ใช้ Secret key ไม่ได้</span>';
-  } else if (db.mode === 'supabase') {
-    chip.className = 'chip ok';
-    chip.innerHTML = '<span class="dot"></span><span class="lbl">ออนไลน์ · Supabase</span>';
-    chip.title = db.host;
-  } else {
-    chip.className = 'chip demo';
-    chip.innerHTML = '<span class="dot"></span><span class="lbl">โหมดเดโม (ในเครื่อง)</span>';
-  }
-
-  const player = App.player;
-  $('#userBtn').innerHTML = player
-    ? `<span class="nm">ผู้เล่น: ${esc(player.display_name)}</span>`
-    : '<span class="nm">เลือกผู้เล่น</span>';
-
-  $('#muteBtn').innerHTML = Sound.muted ? SOUND_ICON_OFF : SOUND_ICON_ON;
-}
-
 const playerStorageKey = () =>
   'eea_current_player_' + (App.db.mode === 'local' ? 'local' : App.db.host);
 
@@ -206,7 +167,6 @@ function setPlayer(player) {
   } else {
     store.del(playerStorageKey());
   }
-  renderTop();
 }
 
 // หน้าต่างเลือกผู้เล่น (อ่านจาก v_player_stats)
@@ -1006,11 +966,6 @@ async function boot() {
   });
 
   $('.brand').onclick = () => go('home');
-  $('#userBtn').onclick = () => openPicker();
-  $('#muteBtn').onclick = () => {
-    Sound.toggle();
-    renderTop();
-  };
 
   // เลือกตัวเชื่อมต่อฐานข้อมูลจาก js/core.js (SupabaseBackend หรือ LocalBackend)
   let backend = createBackend();
@@ -1028,7 +983,6 @@ async function boot() {
 
   // โหลดผู้เล่นที่เคยเลือกค้างไว้ใน localStorage แล้วตรวจซ้ำกับฐานข้อมูล
   App.player = store.get(playerStorageKey(), null);
-  renderTop();
 
   if (App.player) {
     App.db.findPlayer(App.player.username)
