@@ -110,7 +110,7 @@ function go(view, pushHistory = true) {
   if (view.startsWith('play-')) {          // เช่น "play-meadow" -> เปิดหน้าเล่นเกม openGame('meadow')
     return openGame(view.slice(5), pushHistory);
   }
-  if (!['home', 'ranking', 'players'].includes(view)) {
+  if (!['home', 'ranking', 'players', 'chat'].includes(view)) {
     view = 'home';
   }
 
@@ -118,13 +118,16 @@ function go(view, pushHistory = true) {
   if (view !== 'home') {
     stopPreviews();
   }
+  if (view !== 'chat' && typeof stopChat === 'function') {
+    stopChat();
+  }
 
   App.view = view;
   $$('.view').forEach(section => section.classList.toggle('on', section.id === 'view-' + view));
   $$('nav.tabs button').forEach(btn => btn.classList.toggle('on', btn.dataset.view === view));
 
   if (pushHistory && location.hash !== '#' + view) {
-    history.replaceState(null, '', '#' + view); // อัปเดต URL Hash (#home, #ranking, #players)
+    history.replaceState(null, '', '#' + view); // อัปเดต URL Hash (#home, #ranking, #players, #chat)
   }
   scrollTo({ top: 0 });
 
@@ -132,7 +135,8 @@ function go(view, pushHistory = true) {
   const handlers = {
     home: loadHome,
     ranking: loadRanking,
-    players: loadPlayers
+    players: loadPlayers,
+    chat: loadChat
   };
   handlers[view]();
 }
@@ -166,6 +170,10 @@ function setPlayer(player) {
     store.set(playerStorageKey(), App.player);
   } else {
     store.del(playerStorageKey());
+  }
+
+  if (App.view === 'chat' && typeof refreshChatIdentity === 'function') {
+    refreshChatIdentity();
   }
 }
 
@@ -321,6 +329,9 @@ async function openGame(slug, pushHistory = true) {
 
   stopPreviews();
   stopGame();
+  if (typeof stopChat === 'function') {
+    stopChat();
+  }
   closeModal();
 
   App.view = 'play';

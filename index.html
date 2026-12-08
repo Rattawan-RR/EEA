@@ -35,11 +35,12 @@
       </div>
     </div>
 
-    <!-- ปุ่มสลับ 3 หน้า (data-view ถูกอ่านโดย go() ใน js/app.js) -->
+    <!-- ปุ่มสลับ 4 หน้า (data-view ถูกอ่านโดย go() ใน js/app.js) -->
     <nav class="tabs" aria-label="เมนูหลัก">
       <button type="button" data-view="home">เล่นเกม</button>
       <button type="button" data-view="ranking">อันดับ</button>
       <button type="button" data-view="players">ผู้เล่น</button>
+      <button type="button" data-view="chat">แชตสด</button>
     </nav>
   </header>
 
@@ -49,6 +50,7 @@
     <section class="view" id="view-play"></section>     <!-- เติมโดย openGame() -->
     <section class="view" id="view-ranking"></section>  <!-- เติมโดย loadRanking() -->
     <section class="view" id="view-players"></section>  <!-- เติมโดย loadPlayers() -->
+    <section class="view" id="view-chat"></section>     <!-- เติมโดย loadChat() ใน js/chat.js -->
   </main>
 
   <!-- กล่องแสดงข้อความแจ้งเตือนชั่วคราว (เติมโดย toast() ใน js/app.js) -->
@@ -56,10 +58,12 @@
 
   <!-- 3) โหลดโมดูล JavaScript ตามลำดับการพึ่งพา (จากล่างขึ้นบน) -->
   <script src="js/seed_data.js"></script>   <!-- ข้อมูลจำลอง window.EEA_SEED (ใช้ใน LocalBackend) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script> <!-- สำหรับ Supabase Realtime ใน Live Chat -->
   <script src="js/core.js"></script>        <!-- ยูทิลิตี้, เสียง, กลีบซากุระ, และตัวต่อ DB (Supabase/Local) -->
   <script src="js/levels.js"></script>      <!-- ข้อมูล 2 ด่าน (LEVEL_DEFS), buildLevelData(), calcScore() -->
   <script src="js/engine.js"></script>      <!-- คลาสแม่ GameBase (Game Loop, Input, Particles, renderStatic) -->
   <script src="js/game_bubble.js"></script> <!-- คลาสเกม BubbleGame (สืบทอด GameBase, วาดฉาก/ฟิสิกส์/HUD) -->
+  <script src="js/chat.js"></script>        <!-- ระบบแชตสด (Live Chat) เชื่อม Supabase Realtime / LocalBackend -->
   <script src="js/app.js"></script>         <!-- ตัวควบคุมหลักของเว็บ (เริ่มทำงานที่ boot() เมื่อโหลดหน้าเสร็จ) -->
 </body>
 

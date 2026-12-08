@@ -26,6 +26,7 @@ const jsFiles = [
   'js/levels.js',            // โครงสร้างด่าน 1-2 และสูตรคำนวณคะแนน
   'js/engine.js',            // Game Engine กลาง (Game Loop, Input, Particles)
   'js/game_bubble.js',       // ฟิสิกส์ตัวละคร มอนสเตอร์ และ HUD ของเกม
+  'js/chat.js',              // ระบบแชตสด (Live Chat) เชื่อม Supabase Realtime / LocalBackend
   'js/app.js',               // ตัวควบคุมหน้าเว็บ SPA (หน้าแรก, เล่นเกม, อันดับ, CRUD ผู้เล่น)
   'tools/build_sql.mjs',     // สคริปต์สร้างไฟล์ SQL Seed จาก data/seed.json
   'tools/dev_server.mjs',    // สคริปต์เปิดเซิร์ฟเวอร์จำลองในเครื่อง
@@ -55,7 +56,8 @@ const requiredAssets = [
   'database/03_security.sql',   // คำสั่งตั้งค่า Row Level Security (RLS) และ GRANT สิทธิ์
   'database/04_seed.sql',       // คำสั่งเพิ่มข้อมูลตัวอย่างเริ่มต้น
   'database/05_crud_demo.sql',  // ตัวอย่างคำสั่ง SQL CRUD
-  'database/06_test_cases.sql'  // ชุดทดสอบฐานข้อมูล 15 กรณี
+  'database/06_test_cases.sql', // ชุดทดสอบฐานข้อมูล 15 กรณี
+  'database/07_live_chat.sql'   // สคริปต์สร้างตาราง chat_messages, RLS และ Realtime สำหรับระบบแชตสด
 ];
 
 for (const asset of requiredAssets) {
@@ -83,7 +85,7 @@ console.log(`[PASS] Level integrity verified (${LEVEL_ORDER.join(', ')})`);
 // ขั้นที่ 4 : ตรวจว่าลบรูปประจำตัว (คอลัมน์เดิม) ออกครบทั้งฝั่งเว็บและ SQL แล้ว
 // ---------------------------------------------------------------------
 const forbiddenPattern = new RegExp('\\bava' + 'tar\\b', 'i');        // รูปแบบคำต้องห้ามที่ไม่ควรเหลืออยู่ในโค้ด
-for (const file of ['js/core.js', 'js/app.js', 'database/01_schema.sql', 'database/02_views.sql', 'database/04_seed.sql']) {
+for (const file of ['js/core.js', 'js/chat.js', 'js/app.js', 'database/01_schema.sql', 'database/02_views.sql', 'database/04_seed.sql', 'database/07_live_chat.sql']) {
   const text = fs.readFileSync(fromRoot(file), 'utf8');               // อ่านเนื้อหาแต่ละไฟล์ขึ้นมาตรวจ
   assert.equal(forbiddenPattern.test(text), false, `Found leftover profile field in ${file}`);
 }

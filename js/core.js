@@ -213,7 +213,8 @@ const DB_ERR = {
   '23503': 'อ้างอิงข้อมูลที่ไม่มีอยู่จริง (FOREIGN KEY)',
   '23502': 'กรอกข้อมูลไม่ครบ (NOT NULL)',
   '22001': 'ข้อความยาวเกินกำหนด',
-  '42501': 'ไม่มีสิทธิ์ทำรายการนี้'
+  '42501': 'ไม่มีสิทธิ์ทำรายการนี้',
+  'PGRST205': 'ยังไม่ได้สร้างตารางนี้ในฐานข้อมูล Supabase'
 };
 
 function dbError(code, message) {
@@ -232,6 +233,7 @@ const TABLE_ORDER = {
   levels: 'level_no',
   players: 'player_id',
   scores: 'score_id.desc',
+  chat_messages: 'message_id.desc',
   v_leaderboard: 'level_no,rank',
   v_player_stats: 'total_score.desc'
 };
@@ -242,6 +244,21 @@ class SupabaseBackend {
     this.url = url;
     this.key = key;
     this.host = url.replace(/^https?:\/\//, ''); // แสดงบน #connChip มุมขวาบน
+    this._rtClient = null;
+  }
+
+  getRealtimeClient() {
+    if (this._rtClient) return this._rtClient;
+    if (typeof window !== 'undefined' && window.supabase && typeof window.supabase.createClient === 'function') {
+      try {
+        this._rtClient = window.supabase.createClient(this.url, this.key, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+      } catch {
+        this._rtClient = null;
+      }
+    }
+    return this._rtClient;
   }
 
   // เมธอดกลางยิง HTTP Request ไปยัง Supabase PostgREST (/rest/v1/<path>)
@@ -359,6 +376,70 @@ class SupabaseBackend {
     return res.data;
   }
 
+  // [READ] ดึงข้อความแชตล่าสุดของห้องจากตาราง chat_messages (เรียงจากเก่า -> ใหม่)
+  async chatMessages(room = 'global', limit = 60) {
+    const rows = await this.get(
+      `chat_messages?select=*&room=eq.${encodeURIComponent(room)}&order=message_id.desc&limit=${limit}`
+    );
+    return Array.isArray(rows) ? [...rows].reverse() : [];
+  }
+
+  // [READ] ดึงข้อความแชตใหม่ต่อจาก afterId สำหรับซิงก์อัตโนมัติ (Incremental Polling)
+  chatMessagesSince(room = 'global', afterId = 0, limit = 50) {
+    const minId = Number(afterId) || 0;
+    return this.get(
+      `chat_messages?select=*&room=eq.${encodeURIComponent(room)}&message_id=gt.${minId}&order=message_id.asc&limit=${limit}`
+    );
+  }
+
+  // [CREATE] ส่งข้อความแชตใหม่ลงตาราง chat_messages
+  async sendChatMessage(fields) {
+    const payload = {
+      player_id: fields.player_id ?? null,
+      sender_name: fields.sender_name,
+      sender_username: fields.sender_username ?? null,
+      room: fields.room || 'global',
+      message: fields.message
+    };
+    const res = await this.req('POST', 'chat_messages', payload, 'return=representation');
+    return res.data[0];
+  }
+
+  // [REALTIME] รับข้อความใหม่แบบเรียลไทม์ผ่าน Supabase Realtime (Postgres Changes)
+  subscribeChat(room, onInsert, onStatus) {
+    const client = this.getRealtimeClient();
+    if (!client) {
+      onStatus?.('UNAVAILABLE');
+      return () => { };
+    }
+
+    const channel = client
+      .channel(`eea-chat-${room}-${Date.now()}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+          filter: `room=eq.${room}`
+        },
+        payload => {
+          if (payload && payload.new) {
+            onInsert?.(payload.new);
+          }
+        }
+      )
+      .subscribe(status => {
+        onStatus?.(status);
+      });
+
+    return () => {
+      try {
+        Promise.resolve(client.removeChannel(channel)).catch(() => { });
+      } catch { }
+    };
+  }
+
   table(name, limit = 50) {
     return this.get(`${name}?select=*&order=${TABLE_ORDER[name]}&limit=${limit}`);
   }
@@ -379,9 +460,43 @@ class LocalBackend {
     const saved = store.get(this.KEY, null);
     if (saved && saved.v === 4) {
       this.db = saved;
+      this.db.seq = this.db.seq || { levels: 0, players: 0, scores: 0 };
+      this.db.seq.chat_messages = this.db.seq.chat_messages || 0;
+      if (!Array.isArray(this.db.chat_messages)) {
+        this.db.chat_messages = this._defaultChatSeed(this.db);
+        this.save();
+      }
     } else {
       this.reset();
     }
+  }
+
+  _defaultChatSeed(db = this.db) {
+    db.seq = db.seq || {};
+    db.seq.chat_messages = db.seq.chat_messages || 0;
+    const now = Date.now();
+    const p1 = (db.players || [])[0] || null;
+    const p2 = (db.players || [])[1] || null;
+    return [
+      {
+        message_id: ++db.seq.chat_messages,
+        player_id: p1 ? p1.player_id : null,
+        sender_name: p1 ? p1.display_name : 'ซากุระเนโกะ',
+        sender_username: p1 ? p1.username : null,
+        room: 'global',
+        message: 'ยินดีต้อนรับสู่ห้องแชตสดของ Bubble Rescue!',
+        created_at: new Date(now - 15 * 60 * 1000).toISOString()
+      },
+      {
+        message_id: ++db.seq.chat_messages,
+        player_id: p2 ? p2.player_id : null,
+        sender_name: p2 ? p2.display_name : 'แพนด้าพิกเซล',
+        sender_username: p2 ? p2.username : null,
+        room: 'global',
+        message: 'ชวนเพื่อนมาเล่นด่าน 1 ทุ่งซากุระแล้วมาแชร์คะแนนกันเถอะ',
+        created_at: new Date(now - 5 * 60 * 1000).toISOString()
+      }
+    ];
   }
 
   reset() {
@@ -390,10 +505,11 @@ class LocalBackend {
     const HOUR_MS = 3600 * 1000;
     const db = {
       v: 4,
-      seq: { levels: 0, players: 0, scores: 0 },
+      seq: { levels: 0, players: 0, scores: 0, chat_messages: 0 },
       levels: [],
       players: [],
-      scores: []
+      scores: [],
+      chat_messages: []
     };
 
     for (const lvl of seed.levels) {
@@ -427,6 +543,7 @@ class LocalBackend {
       });
     }
 
+    db.chat_messages = this._defaultChatSeed(db);
     this.db = db;
     this.save();
   }
@@ -543,6 +660,38 @@ class LocalBackend {
     }
   }
 
+  _checkChatMessage(row) {
+    const failCheck = constraint => {
+      throw dbError('23514', `new row for relation "chat_messages" violates check constraint "${constraint}"`);
+    };
+
+    if (row.player_id !== null && row.player_id !== undefined) {
+      if (!this.db.players.some(p => p.player_id === row.player_id)) {
+        throw dbError('23503', 'insert or update on table "chat_messages" violates foreign key constraint "chat_messages_player_id_fkey"');
+      }
+    }
+    if (!String(row.sender_name || '').trim()) {
+      failCheck('chat_messages_sender_name_check');
+    }
+    if ([...String(row.sender_name)].length > 40) {
+      throw dbError('22001', 'value too long for type character varying(40)');
+    }
+    if (row.sender_username !== null && row.sender_username !== undefined) {
+      if (!/^[a-z0-9_]{3,20}$/.test(row.sender_username)) {
+        failCheck('chat_messages_sender_username_check');
+      }
+    }
+    if (!/^[a-z0-9_-]{1,24}$/.test(row.room || '')) {
+      failCheck('chat_messages_room_check');
+    }
+    if (!String(row.message || '').trim()) {
+      failCheck('chat_messages_message_check');
+    }
+    if ([...String(row.message)].length > 300) {
+      throw dbError('22001', 'value too long for type character varying(300)');
+    }
+  }
+
   // ---- API เดียวกันกับ SupabaseBackend ----
   levels() {
     return this.run(() => [...this.db.levels].sort((a, b) => a.level_no - b.level_no));
@@ -625,6 +774,13 @@ class LocalBackend {
 
       this.db.players = this.db.players.filter(p => p.player_id !== playerId);
       this.db.scores = this.db.scores.filter(s => s.player_id !== playerId); // ON DELETE CASCADE
+      if (Array.isArray(this.db.chat_messages)) {
+        for (const msg of this.db.chat_messages) {
+          if (msg.player_id === playerId) {
+            msg.player_id = null; // ON DELETE SET NULL
+          }
+        }
+      }
       this.save();
       return player;
     });
@@ -652,12 +808,93 @@ class LocalBackend {
     });
   }
 
+  chatMessages(room = 'global', limit = 60) {
+    return this.run(() => {
+      const list = (this.db.chat_messages || [])
+        .filter(m => m.room === room)
+        .sort((a, b) => a.message_id - b.message_id);
+      return limit > 0 ? list.slice(-limit) : [];
+    });
+  }
+
+  chatMessagesSince(room = 'global', afterId = 0, limit = 50) {
+    const minId = Number(afterId) || 0;
+    return this.run(() =>
+      (this.db.chat_messages || [])
+        .filter(m => m.room === room && m.message_id > minId)
+        .sort((a, b) => a.message_id - b.message_id)
+        .slice(0, limit)
+    );
+  }
+
+  sendChatMessage(fields) {
+    return this.run(() => {
+      this.db.seq.chat_messages = this.db.seq.chat_messages || 0;
+      if (!Array.isArray(this.db.chat_messages)) {
+        this.db.chat_messages = [];
+      }
+      const row = {
+        player_id: fields.player_id ?? null,
+        sender_name: String(fields.sender_name ?? '').trim(),
+        sender_username: fields.sender_username ?? null,
+        room: fields.room || 'global',
+        message: String(fields.message ?? '').trim()
+      };
+      this._checkChatMessage(row);
+
+      const savedRow = {
+        message_id: ++this.db.seq.chat_messages,
+        ...row,
+        created_at: new Date().toISOString()
+      };
+      this.db.chat_messages.push(savedRow);
+      if (this.db.chat_messages.length > 200) {
+        this.db.chat_messages = this.db.chat_messages.slice(-200);
+      }
+      this.save();
+      return savedRow;
+    });
+  }
+
+  subscribeChat(room, onInsert, onStatus) {
+    onStatus?.('LOCAL');
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return () => { };
+    }
+
+    let lastSeenId = (this.db.chat_messages || [])
+      .filter(m => m.room === room)
+      .reduce((maxId, m) => Math.max(maxId, Number(m.message_id) || 0), 0);
+
+    const onStorage = e => {
+      if (e.key !== this.KEY || !e.newValue) return;
+      try {
+        const nextDb = JSON.parse(e.newValue);
+        if (!nextDb || !Array.isArray(nextDb.chat_messages)) return;
+        this.db = nextDb;
+        const incoming = nextDb.chat_messages
+          .filter(m => m.room === room && (Number(m.message_id) || 0) > lastSeenId)
+          .sort((a, b) => a.message_id - b.message_id);
+        for (const msg of incoming) {
+          lastSeenId = Math.max(lastSeenId, Number(msg.message_id) || 0);
+          onInsert?.(msg);
+        }
+      } catch { }
+    };
+
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+    };
+  }
+
   table(name, limit = 50) {
     return this.run(() => {
       const getters = {
         levels: () => [...this.db.levels].sort((a, b) => a.level_no - b.level_no),
         players: () => [...this.db.players],
         scores: () => [...this.db.scores].reverse(),
+        chat_messages: () => [...(this.db.chat_messages || [])].reverse(),
         v_leaderboard: () => [...this.db.levels]
           .sort((a, b) => a.level_no - b.level_no)
           .flatMap(l => this._leader(l.level_id)),

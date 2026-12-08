@@ -12,16 +12,17 @@
         │
         ├── index.html          (โครงสร้าง HTML)
         ├── css/style.css       (สไตล์และแอนิเมชัน)
-        └── js/
-             ├── app.js         (ควบคุมหน้าเว็บ: เล่นเกม, อันดับ, จัดการผู้เล่น CRUD)
+        ├── js/
+             ├── app.js         (ควบคุมหน้าเว็บ: เล่นเกม, อันดับ, จัดการผู้เล่น CRUD, แชตสด)
+             ├── chat.js        (ระบบแชตสด Live Chat แยกห้อง + Supabase Realtime)
              ├── levels.js      (ออกแบบด่าน 1 ทุ่งซากุระ & ด่าน 2 เนินเขายามเย็น + สูตรคะแนน)
              ├── engine.js      (Game Loop, Input, Particles, Canvas Helpers)
              ├── game_bubble.js (ฟิสิกส์ตัวละคร มอนสเตอร์ เส้นชัย และ HUD)
              └── core.js        (ระบบเสียง + Data Access Layer: เลือกระหว่าง 2 Backend)
                     │
-                    ├──[มี config.js]──> SupabaseBackend (REST API: GET/POST/PATCH/DELETE)
+                    ├──[มี config.js]──> SupabaseBackend (REST API + Realtime)
                     │                        └── PostgreSQL (Supabase) + Row Level Security
-                    │                             ├── Tables: levels, players, scores
+                    │                             ├── Tables: levels, players, scores, chat_messages
                     │                             └── Views : v_leaderboard, v_player_stats
                     │
                     └──[ไม่มี config.js]─> LocalBackend (จำลองตาราง/View/CHECK ใน LocalStorage)
@@ -35,7 +36,7 @@
 | --- | --- |
 | `index.html` | โครงสร้างหน้าเว็บหลัก (HTML) |
 | `css/style.css` | สไตล์และแอนิเมชันของหน้าเว็บ (CSS) |
-| `js/` | โค้ด JavaScript แยกตามโมดูล (`core.js`, `levels.js`, `engine.js`, `game_bubble.js`, `app.js`, `seed_data.js`) |
+| `js/` | โค้ด JavaScript แยกตามโมดูล (`core.js`, `levels.js`, `engine.js`, `game_bubble.js`, `chat.js`, `app.js`, `seed_data.js`) |
 | `config.js` | ตั้งค่า `SUPABASE_URL` และ `Publishable key` (`sb_publishable_...`) |
 | `database/00_setup_all.sql` | สคริปต์รวมสำหรับติดตั้งฐานข้อมูลทั้งหมดในครั้งเดียว (ไฟล์ `01`–`04` รวมกัน) |
 | `database/01_schema.sql` | สร้าง 3 ตาราง: `levels`, `players`, `scores` พร้อม PK, FK (`ON DELETE CASCADE`) และ `CHECK` |
@@ -44,6 +45,7 @@
 | `database/04_seed.sql` | ข้อมูลตัวอย่างสมมติ (`levels` 3 แถว, `players` 10 แถว, `scores` 42 แถว) |
 | `database/05_crud_demo.sql` | ตัวอย่างคำสั่ง SQL CRUD (`INSERT`, `SELECT`, `UPDATE`, `DELETE`) |
 | `database/06_test_cases.sql` | ชุดทดสอบ SQL อัตโนมัติ 15 กรณี (Rollback อัตโนมัติเมื่อจบ) |
+| `database/07_live_chat.sql` | สร้างตาราง `chat_messages` พร้อม RLS และเปิด Supabase Realtime สำหรับแชตสด |
 | `data/` | ข้อมูลตัวอย่าง JSON (`seed.json`) และ Data Dictionary (`dictionary.json`) |
 | `tools/` + `package.json` | สคริปต์ Node.js (`dev_server.mjs`, `check_project.mjs`, `build_sql.mjs`) |
 
@@ -65,6 +67,7 @@
    - `npm run build:sql` — สร้าง `04_seed.sql`, `00_setup_all.sql` และ `js/seed_data.js` ใหม่จาก `data/seed.json`
 3. **ติดตั้งฐานข้อมูลบน Supabase ใหม่:**
    - เปิด **SQL Editor** ใน Supabase -> วางเนื้อหาจาก `database/00_setup_all.sql` แล้วกด **Run**
+   - ถ้าต้องการเปิดใช้งาน **แชตสด (Live Chat)** บน Supabase ให้รัน `database/07_live_chat.sql` เพิ่มเติมใน **SQL Editor**
    - นำ Project URL และ **Publishable key** มาใส่ใน `config.js`
 
 ---
