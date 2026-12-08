@@ -1,17 +1,22 @@
 /* =====================================================================
-   Bubble Rescue — core.js
-   ยูทิลิตี้พื้นฐาน, ระบบเสียง (Web Audio), เอฟเฟกต์ฉากหลัง และตัวเชื่อมต่อฐานข้อมูล
+   Bubble Rescue — js/core.js
+   หน้าที่ : ยูทิลิตี้พื้นฐาน, ระบบเสียง (Web Audio), วาดกลีบซากุระ, และตัวเชื่อมต่อฐานข้อมูล
+   เชื่อมโยง :
+     - รับค่าตั้งค่าจาก config.js (window.EEA_CONFIG) และข้อมูลจำลองจาก js/seed_data.js (window.EEA_SEED)
+     - ถูกเรียกใช้งานโดย js/app.js (ผ่าน App.db, $, $$, esc, fmt, store, Sound, Petals, createBackend)
+     - ถูกเรียกใช้งานโดย js/engine.js และ js/game_bubble.js (ผ่าน clamp, lerp, Sound)
    ฐานข้อมูล 3 ตาราง: levels · players · scores (+ View: v_leaderboard, v_player_stats)
    ===================================================================== */
 'use strict';
 
 // =====================================================================
-//  1. ฟังก์ชันช่วยเหลือทั่วไป (DOM, Format, LocalStorage)
+//  1. ฟังก์ชันช่วยเหลือทั่วไป (ใช้ร่วมกันใน app.js, engine.js, game_bubble.js)
 // =====================================================================
-const $ = (selector, root = document) => root.querySelector(selector);
-const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const $ = (selector, root = document) => root.querySelector(selector);           // เลือก Element แรกที่ตรงกับ CSS Selector
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)]; // เลือก Element ทั้งหมดเป็น Array
 
 function esc(value) {
+  // แปลงอักขระพิเศษเป็น HTML Entity เพื่อป้องกัน XSS เวลาแสดงชื่อผู้เล่นที่รับมาจากผู้ใช้
   const escapeMap = {
     '&': '&amp;',
     '<': '&lt;',
@@ -22,12 +27,13 @@ function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => escapeMap[ch]);
 }
 
-const fmt = num => Number(num || 0).toLocaleString('th-TH');
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const lerp = (start, end, t) => start + (end - start) * t;
+const fmt = num => Number(num || 0).toLocaleString('th-TH');             // จัดรูปแบบตัวเลขใส่ลูกน้ำ (เช่น 9,880)
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));     // หน่วงเวลาแบบ Promise (ใช้กับ async/await)
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));  // บีบค่าให้อยู่ในช่วง [min, max] (ใช้คุมกล้อง/ฟิสิกส์)
+const lerp = (start, end, t) => start + (end - start) * t;               // คำนวณค่าระหว่างจุดเริ่มต้นกับปลายทาง (ใช้เลื่อนกล้องนุ่มๆ)
 
 function timeAgo(timestamp) {
+  // แปลงเวลาที่สร้างบัญชีเป็นผู้เล่นเป็นข้อความ "... นาที/ชั่วโมง/วันที่แล้ว" (ใช้ในตารางผู้เล่น app.js)
   const seconds = (Date.now() - new Date(timestamp).getTime()) / 1000;
   if (seconds < 60) return 'เมื่อสักครู่';
   if (seconds < 3600) return Math.floor(seconds / 60) + ' นาทีที่แล้ว';
@@ -37,6 +43,7 @@ function timeAgo(timestamp) {
 }
 
 function fmtDate(timestamp) {
+  // แปลงวันที่และเวลาสำหรับตารางประวัติการเล่นใน openHistory() (app.js)
   if (!timestamp) return '-';
   return new Date(timestamp).toLocaleString('th-TH', {
     dateStyle: 'medium',
@@ -44,6 +51,7 @@ function fmtDate(timestamp) {
   });
 }
 
+// ตัวจัดการ localStorage สำหรับจำผู้เล่นปัจจุบันและสถานะปิดเสียงข้ามการรีเฟรช
 const store = {
   get(key, fallback = null) {
     try {
@@ -223,6 +231,7 @@ const Petals = {
 // =====================================================================
 //  4. การตั้งค่าการเชื่อมต่อและแปลงรหัสข้อผิดพลาด PostgreSQL
 // =====================================================================
+// อ่านค่าเชื่อมต่อจาก config.js (window.EEA_CONFIG) หรือค่าทับชั่วคราวใน localStorage
 const CONFIG = (() => {
   const fileConfig = window.EEA_CONFIG || {};
   const override = store.get('eea_server_override', null);
@@ -231,10 +240,11 @@ const CONFIG = (() => {
   return { url, key, fromOverride: !!(override && override.url) };
 })();
 
+// ตรวจสอบชนิดของ API Key เพื่อป้องกันการนำ Secret Key มาวางไว้ฝั่งหน้าเว็บ
 function keyKind(key) {
   if (!key) return 'none';
-  if (key.startsWith('sb_publishable_')) return 'publishable';
-  if (key.startsWith('sb_secret_')) return 'secret';
+  if (key.startsWith('sb_publishable_')) return 'publishable'; // คีย์แบบใหม่ที่ปลอดภัยสำหรับหน้าเว็บ
+  if (key.startsWith('sb_secret_')) return 'secret';           // คีย์ลับฝั่งเซิร์ฟเวอร์ (ห้ามใช้ในเบราว์เซอร์)
   if (key.startsWith('eyJ')) {
     try {
       const payload = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
@@ -248,6 +258,7 @@ function keyKind(key) {
   return 'unknown';
 }
 
+// ตารางแปลรหัส Error มาตรฐานของ PostgreSQL เป็นข้อความภาษาไทยให้ผู้ใช้เข้าใจง่าย
 const DB_ERR = {
   '23505': 'ข้อมูลซ้ำ (UNIQUE) เช่น ชื่อผู้ใช้นี้มีอยู่แล้ว',
   '23514': 'ข้อมูลไม่ผ่านเงื่อนไข (CHECK)',
@@ -266,6 +277,7 @@ function dbError(code, message) {
 
 // =====================================================================
 //  5. ตัวเชื่อมต่อฐานข้อมูล 1 : SupabaseBackend (PostgreSQL ผ่าน REST API)
+//     ถูกเลือกใช้โดย createBackend() -> App.db ใน js/app.js เมื่อมีค่าใน config.js
 //     GET = อ่าน | POST = เพิ่ม | PATCH = แก้ไข | DELETE = ลบ
 // =====================================================================
 const TABLE_ORDER = {
@@ -281,9 +293,10 @@ class SupabaseBackend {
     this.mode = 'supabase';
     this.url = url;
     this.key = key;
-    this.host = url.replace(/^https?:\/\//, '');
+    this.host = url.replace(/^https?:\/\//, ''); // แสดงบน #connChip มุมขวาบน
   }
 
+  // เมธอดกลางยิง HTTP Request ไปยัง Supabase PostgREST (/rest/v1/<path>)
   async req(method, path, body, prefer) {
     const headers = {
       apikey: this.key,
@@ -293,7 +306,7 @@ class SupabaseBackend {
       headers.Authorization = 'Bearer ' + this.key;
     }
     if (prefer) {
-      headers.Prefer = prefer;
+      headers.Prefer = prefer; // เช่น return=representation (ขอแถวที่เพิ่งบันทึกกลับมา) หรือ count=exact
     }
 
     let response;
@@ -329,10 +342,12 @@ class SupabaseBackend {
 
   async init() { }
 
+  // [READ] ดึงรายชื่อด่านทั้งหมด -> ใช้โดย ensureLevels() ใน app.js
   levels() {
     return this.get('levels?select=*&order=level_no');
   }
 
+  // [READ] นับจำนวนแถวของ 3 ตาราง -> แสดงในการ์ดสถิติหน้าแรก loadHome() ใน app.js
   async counts() {
     const out = {};
     const tables = [['levels', 'level_id'], ['players', 'player_id'], ['scores', 'score_id']];
@@ -343,41 +358,49 @@ class SupabaseBackend {
     return out;
   }
 
+  // [READ View] อ่านอันดับคะแนนสูงสุดรายด่านจาก v_leaderboard -> ใช้ในหน้าแรกและแถบข้างตอนเล่น
   leaderboard(slug, limit = 10) {
     return this.get(
       `v_leaderboard?select=*&level_slug=eq.${encodeURIComponent(slug)}&order=rank,player_id&limit=${limit}`
     );
   }
 
+  // [READ View] อ่านสถิติรวมผู้เล่นจาก v_player_stats -> ใช้ในแท็บ "อันดับ" และ "ผู้เล่น"
   playerStats() {
     return this.get('v_player_stats?select=*&order=total_score.desc,player_id');
   }
 
+  // [READ] ดูประวัติการเล่นของ playerId จากตาราง scores -> ใช้ใน openHistory() ของ app.js
   history(playerId, limit = 20) {
     return this.get(`scores?select=*&player_id=eq.${playerId}&order=played_at.desc&limit=${limit}`);
   }
 
+  // [READ] ค้นหาผู้เล่นจาก username -> ใช้เช็กชื่อผู้เล่นเดิมตอนเปิดเว็บ boot()
   findPlayer(username) {
     return this.get(`players?select=*&username=eq.${encodeURIComponent(username)}`);
   }
 
+  // [CREATE] เพิ่มผู้เล่นใหม่ลงตาราง players -> เรียกจากฟอร์มสมัครใน bindCreateForm()
   async createPlayer(fields) {
     const res = await this.req('POST', 'players', fields, 'return=representation');
     return res.data[0];
   }
 
+  // [UPDATE] แก้ไขชื่อที่แสดงตาม player_id -> เรียกจากฟอร์มแก้ไขใน openEdit()
   async updatePlayer(playerId, fields) {
     const res = await this.req('PATCH', `players?player_id=eq.${playerId}`, fields, 'return=representation');
     if (!res.data.length) throw new Error('ไม่พบผู้เล่นนี้');
     return res.data[0];
   }
 
+  // [DELETE] ลบผู้เล่นตาม player_id (ตาราง scores ลบตามอัตโนมัติด้วย ON DELETE CASCADE) -> เรียกจาก openDelete()
   async deletePlayer(playerId) {
     const res = await this.req('DELETE', `players?player_id=eq.${playerId}`, null, 'return=representation');
     if (!res.data.length) throw new Error('ไม่พบผู้เล่นนี้');
     return res.data[0];
   }
 
+  // [CREATE] บันทึกผลการเล่นรอบนั้นลงตาราง scores -> เรียกจาก saveScore() หลังจบเกม
   async addScore(row) {
     const res = await this.req('POST', 'scores', row, 'return=representation');
     return res.data[0];
@@ -697,13 +720,16 @@ class LocalBackend {
   }
 }
 
-/** เลือกตัวเชื่อมต่อฐานข้อมูล (Supabase หรือโหมดเดโม) */
+/**
+ * เลือกตัวเชื่อมต่อฐานข้อมูล (จุดตัดสินใจระหว่างออนไลน์กับโหมดเดโม)
+ * ถูกเรียกโดย boot() ใน js/app.js เมื่อเปิดหน้าเว็บครั้งแรก
+ */
 function createBackend() {
   if (CONFIG.url && CONFIG.key) {
     if (keyKind(CONFIG.key) === 'secret') {
-      return { blocked: 'secret' };
+      return { blocked: 'secret' }; // ป้องกันการใช้ Secret Key บนเว็บ -> boot() จะสลับไป LocalBackend
     }
     return new SupabaseBackend(CONFIG.url, CONFIG.key);
   }
-  return new LocalBackend();
+  return new LocalBackend(); // ถ้ายังไม่ตั้งค่า config.js จะใช้ข้อมูลจำลองจาก js/seed_data.js
 }

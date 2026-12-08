@@ -1,12 +1,17 @@
 /* =====================================================================
-   Bubble Rescue — engine.js
-   โครงเกมกลาง (Game Loop, Input, Particles, ตัวช่วยวาดฉากบน Canvas)
+   Bubble Rescue — js/engine.js
+   หน้าที่ : โครงเกมกลาง (Game Loop, Input, Particles, ตัวช่วยวาดฉากบน Canvas)
+   เชื่อมโยง :
+     - ใช้ Sound จาก js/core.js
+     - ถูกสืบทอดโดยคลาส BubbleGame ใน js/game_bubble.js (BubbleGame extends GameBase)
+     - ถูกสร้างอินสแตนซ์โดย loadHome() (demo: true) และ openGame() (demo: false) ใน js/app.js
    ===================================================================== */
 'use strict';
 
-const TAU = Math.PI * 2;
-const rand = (min, max) => min + Math.random() * (max - min);
+const TAU = Math.PI * 2; // ค่าคงที่ 2*PI (360 องศาในหน่วยเรเดียน สำหรับวาดวงกลม)
+const rand = (min, max) => min + Math.random() * (max - min); // สุ่มเลขทศนิยมในช่วง [min, max]
 const hash1 = n => {
+  // ฟังก์ชันสุ่มแบบคงที่จากเลข n เพื่อให้ก้อนเมฆ ภูเขา และดอกไม้อยู่ตำแหน่งเดิมเสมอ
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
@@ -184,28 +189,32 @@ const overlap = (a, b) =>
 //  2. คลาสพื้นฐานของเกม (Game Loop, Input, Particles, Overlay Panels)
 // =====================================================================
 class GameBase {
+  /**
+   * @param {HTMLCanvasElement} canvas - แคนวาสที่จะวาดเกมลงไป (#gameCanvas หรือ canvas[data-prev])
+   * @param {Object} hooks - { demo, level, best, onOver } ที่ส่งมาจาก app.js
+   */
   constructor(canvas, hooks = {}) {
     this.cv = canvas;
     this.ctx = canvas.getContext('2d');
-    this.W = 960;
-    this.H = 540;
+    this.W = 960;                        // ความกว้างมาตรฐานภายในเกม
+    this.H = 540;                        // ความสูงมาตรฐานภายในเกม (สัดส่วน 16:9)
     this.hooks = hooks;
-    this.demo = !!hooks.demo;
+    this.demo = !!hooks.demo;            // true = ภาพตัวอย่างนิ่งหน้าแรก, false = เล่นเกมจริง
     this.best = hooks.best || 0;
     this.state = this.demo ? 'demo' : 'ready';
 
-    this.time = 0;
-    this.elapsed = 0;
-    this.shake = 0;
-    this.flash = 0;
-    this.held = {};
-    this.parts = [];
-    this.floaters = [];
+    this.time = 0;                       // เวลาสะสมตั้งแต่เปิดเกม (ใช้วาดแอนิเมชัน)
+    this.elapsed = 0;                    // เวลาที่ใช้เล่นจริงในรอบนี้ (ใช้นับถอยหลังและคิดคะแนน)
+    this.shake = 0;                      // แรงสั่นของจอเมื่อโดนโจมตี
+    this.flash = 0;                      // แสงวาบหน้าจอเมื่อโดนโจมตี
+    this.held = {};                      // เก็บปุ่มที่กำลังกดค้างอยู่ (เช่น left, right, jump)
+    this.parts = [];                     // รายการอนุภาค (ดาว เศษกระดาษ)
+    this.floaters = [];                  // ข้อความคะแนนลอย (+100, +250)
 
     this._frame = this._frame.bind(this);
     this._last = performance.now();
-    this.resize();
-    this.reset();
+    this.resize();                       // ปรับความละเอียด Canvas ตามหน้าจอ
+    this.reset();                        // เรียก BubbleGame.reset() ใน game_bubble.js เพื่อสร้างด่าน
 
     this._onResize = () => {
       this.resize();
@@ -217,15 +226,17 @@ class GameBase {
     if (this.demo) {
       this.renderStatic();
     } else {
+      // โหมดเล่นจริง: เริ่ม Game Loop เรียก _frame() ต่อเนื่อง ~60 ครั้ง/วินาที
       this._raf = requestAnimationFrame(this._frame);
     }
   }
 
+  // วาดภาพตัวอย่าง 1 เฟรมแบบนิ่ง (ใช้เมื่อ demo === true)
   renderStatic() {
     if (this.dead) return;
     const c = this.ctx;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this.render(c);
+    this.render(c); // เรียก BubbleGame.render() ใน game_bubble.js
   }
 
   resize() {
@@ -235,18 +246,21 @@ class GameBase {
     this.cv.height = Math.round(this.H * dpr);
   }
 
+  // หยุดลูปและลบ Event Listener เมื่อเปลี่ยนหน้า (ถูกเรียกโดย stopGame() / stopPreviews() ใน app.js)
   destroy() {
     if (this._raf) cancelAnimationFrame(this._raf);
     removeEventListener('resize', this._onResize);
     this.dead = true;
   }
 
+  // ลูปหลักของเกม (รันทุกเฟรมผ่าน requestAnimationFrame)
   _frame(now) {
     if (this.dead) return;
-    const dt = Math.min(1 / 30, (now - this._last) / 1000);
+    const dt = Math.min(1 / 30, (now - this._last) / 1000); // คำนวณเวลาที่ผ่านไปของเฟรม (Delta Time)
     this._last = now;
     this.time += dt;
 
+    // อัปเดตลอจิกตามสถานะปัจจุบัน -> เรียกเมธอดของ BubbleGame ใน game_bubble.js
     if (this.state === 'playing') {
       this.elapsed += dt;
       this.update(dt);
@@ -262,6 +276,7 @@ class GameBase {
     this.flash = Math.max(0, this.flash - dt * 2.5);
     this._updParts(dt);
 
+    // วาดภาพฉาก + อนุภาค + HUD ลงบน Canvas
     const c = this.ctx;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.save();
@@ -272,7 +287,7 @@ class GameBase {
     this._drawParts(c);
     c.restore();
 
-    if (!this.demo) this.hud(c);
+    if (!this.demo) this.hud(c); // วาดหัวใจ เหรียญ คะแนน และแถบเส้นชัย
     if (this.flash > 0) {
       c.fillStyle = `rgba(255, 255, 255, ${this.flash * 0.6})`;
       c.fillRect(0, 0, this.W, this.H);
@@ -329,13 +344,13 @@ class GameBase {
     c.restore();
   }
 
-  // ---------- จัดการอินพุต ----------
+  // ---------- จัดการอินพุต (ถูกเรียกจาก bindKeys() และปุ่มสัมผัสใน app.js) ----------
   press(action) {
     if (this.demo) return;
     Sound.ensure();
     this.held[action] = true;
 
-    if (this.state === 'ready') {
+    if (this.state === 'ready') { // กดครั้งแรกเพื่อเริ่มเล่นเกม
       if (action !== 'down') {
         this.state = 'playing';
         this.elapsed = 0;
@@ -344,7 +359,7 @@ class GameBase {
       return;
     }
 
-    if (this.state === 'paused') {
+    if (this.state === 'paused') { // กด Space/Enter เพื่อเล่นต่อจากที่พักไว้
       if (action === 'jump' || action === 'start') {
         this.state = 'playing';
       }
@@ -352,7 +367,7 @@ class GameBase {
     }
 
     if (this.state === 'playing' && this.onPress) {
-      this.onPress(action);
+      this.onPress(action); // ส่งต่อให้ BubbleGame.onPress() (เช่น สั่งกระโดด)
     }
   }
 
@@ -368,7 +383,7 @@ class GameBase {
     }
   }
 
-  restart() {
+  restart() { // รีเซ็ตเกมกลับไปหน้าพร้อมเริ่ม (ถูกเรียกจากปุ่ม "เล่นอีกครั้ง" ใน app.js)
     this.parts = [];
     this.floaters = [];
     this.held = {};
@@ -379,6 +394,7 @@ class GameBase {
     this.state = 'ready';
   }
 
+  // จบรอบ -> ส่งผลคะแนนผ่าน hooks.onOver ไปยัง showGameOver(slug, result) ใน js/app.js
   finish(result) {
     if (this.state === 'over') return;
     this.state = 'over';

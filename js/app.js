@@ -1,11 +1,18 @@
 /* =====================================================================
-   Bubble Rescue — app.js
-   ตัวควบคุมหลักของหน้าเว็บ (Router, หน้าเล่นเกม, ตารางอันดับ, จัดการผู้เล่น CRUD)
+   Bubble Rescue — js/app.js
+   หน้าที่ : ตัวควบคุมหลักของหน้าเว็บ SPA (สลับหน้า, หน้าแรก, เล่นเกม, ตารางอันดับ, CRUD ผู้เล่น)
+   เชื่อมโยง :
+     - ถูกโหลดเป็นไฟล์สุดท้ายใน index.html และเริ่มทำงานที่ boot() เมื่อ DOM พร้อม
+     - เรียก createBackend(), Sound, Petals, store, $, $$ จาก js/core.js
+     - เรียก LEVEL_DEFS, LEVEL_ORDER จาก js/levels.js
+     - สร้าง BubbleGame จาก js/game_bubble.js (ซึ่งสืบทอด GameBase ใน js/engine.js)
    ===================================================================== */
 'use strict';
 
+// ปุ่มคีย์บอร์ดที่แสดงใต้จอเกม
 const KEYS_HTML = '<kbd>←</kbd> <kbd>→</kbd> เดิน · <kbd>Space</kbd> / <kbd>↑</kbd> กระโดด · <kbd>P</kbd> พัก';
 
+// ไอคอน SVG ลำโพงสำหรับปุ่ม #muteBtn ใน index.html
 const SOUND_ICON_ON = `
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -20,6 +27,7 @@ const SOUND_ICON_OFF = `
     <line x1="17" y1="9" x2="23" y2="15" />
   </svg>`;
 
+// ตัวแปรสถานะกลางของทั้งเว็บ (App.db เก็บ SupabaseBackend หรือ LocalBackend จาก core.js)
 const App = {
   db: null,
   player: null,
@@ -37,6 +45,7 @@ const medal = rank => rank <= 3
   ? `<span class="rank-badge rank-${rank}">${rank}</span>`
   : `<span class="rank-badge">${rank}</span>`;
 
+// โหลดรายชื่อด่านจากฐานข้อมูล (App.db.levels) แล้วกรองเฉพาะด่านที่เปิดเล่นใน LEVEL_ORDER (js/levels.js)
 async function ensureLevels() {
   if (!App.levels.length) {
     const allLevels = await App.db.levels();
@@ -110,9 +119,10 @@ function errorHtml(err, retryFn) {
 
 // =====================================================================
 //  2. ตัวเปลี่ยนหน้า (Router) และแถบสถานะด้านบน
+//     เชื่อมต่อปุ่มเมนูบน index.html -> สลับ <section class="view"> และเรียกฟังก์ชันโหลดข้อมูลแต่ละหน้า
 // =====================================================================
 function go(view, pushHistory = true) {
-  if (view.startsWith('play-')) {
+  if (view.startsWith('play-')) {          // เช่น "play-meadow" -> เปิดหน้าเล่นเกม openGame('meadow')
     return openGame(view.slice(5), pushHistory);
   }
   if (!['home', 'ranking', 'players'].includes(view)) {
@@ -129,10 +139,11 @@ function go(view, pushHistory = true) {
   $$('nav.tabs button').forEach(btn => btn.classList.toggle('on', btn.dataset.view === view));
 
   if (pushHistory && location.hash !== '#' + view) {
-    history.replaceState(null, '', '#' + view);
+    history.replaceState(null, '', '#' + view); // อัปเดต URL Hash (#home, #ranking, #players)
   }
   scrollTo({ top: 0 });
 
+  // จับคู่ชื่อหน้ากับฟังก์ชันสร้างเนื้อหาของหน้านั้นๆ
   const handlers = {
     home: loadHome,
     ranking: loadRanking,
@@ -333,6 +344,7 @@ async function loadHome() {
       <h2 class="sec" id="levels">ด่านผจญภัย</h2>
       <div class="grid g2">${levelCardsHtml}</div>`;
 
+    // วาดภาพตัวอย่างด่านแบบนิ่ง (demo: true -> เรียก GameBase.renderStatic() ใน engine.js)
     $$('canvas[data-prev]', container).forEach(canvas => {
       App.previews.push(new BubbleGame(canvas, { demo: true, level: canvas.dataset.prev }));
     });
@@ -342,7 +354,7 @@ async function loadHome() {
 }
 
 // =====================================================================
-//  4. หน้าเล่นเกม : ควบคุมเกม บันทึกคะแนน และดูอันดับด่าน
+//  4. หน้าเล่นเกม : สร้าง BubbleGame, ผูกปุ่มควบคุม, บันทึกคะแนนลง scores และอัปเดตอันดับข้างจอ
 // =====================================================================
 async function openGame(slug, pushHistory = true) {
   if (!LEVEL_DEFS[slug]) return go('home');
@@ -410,14 +422,15 @@ async function openGame(slug, pushHistory = true) {
       </aside>
     </div>`;
 
+  // สร้างตัวเกมจริง (demo: false) และส่ง callback showGameOver() ไว้รับผลเมื่อจบด่าน
   App.game = new BubbleGame($('#gameCanvas'), {
     level: slug,
     onOver: result => showGameOver(slug, result)
   });
-  document.body.classList.add('playing');
+  document.body.classList.add('playing'); // ซ่อนกลีบซากุระพื้นหลังผ่าน CSS (css/style.css)
 
-  setupPlayControls();
-  refreshSide(slug);
+  setupPlayControls(); // ผูกปุ่มสัมผัสและปุ่มพัก/เต็มจอ
+  refreshSide(slug);   // โหลดอันดับ Top 10 ของด่านนี้จาก v_leaderboard มาแสดงข้างจอ
 }
 
 function setupPlayControls() {
@@ -546,6 +559,7 @@ function renderGuestSave() {
   });
 }
 
+// บันทึกคะแนนจบรอบลงตาราง scores (POST /rest/v1/scores ผ่าน App.db.addScore ใน core.js)
 async function saveScore() {
   const last = App.lastOver;
   if (!last || last.saved) return;
@@ -565,7 +579,7 @@ async function saveScore() {
     });
 
     last.saved = true;
-    const leaderboard = await App.db.leaderboard(last.slug, 500);
+    const leaderboard = await App.db.leaderboard(last.slug, 500); // เช็กอันดับล่าสุดหลังบันทึก
     const myRank = leaderboard.find(x => x.player_id === App.player.player_id);
     if (!$('#saveBox')) return;
 
@@ -582,7 +596,7 @@ async function saveScore() {
         ${rankText}
       </div>`;
 
-    refreshSide(last.slug);
+    refreshSide(last.slug); // รีเฟรชตารางอันดับข้างจอให้เห็นคะแนนใหม่ทันที
   } catch (err) {
     if ($('#saveBox')) {
       $('#saveBox').innerHTML = `
@@ -593,7 +607,7 @@ async function saveScore() {
 }
 
 // =====================================================================
-//  5. หน้าอันดับ : แสดงสถิติผู้เล่นทั้งหมดจาก View v_player_stats
+//  5. หน้าอันดับ : แสดงสถิติผู้เล่นทั้งหมดจาก View v_player_stats (ผ่าน App.db.playerStats ใน core.js)
 // =====================================================================
 async function loadRanking() {
   const container = $('#view-ranking');
@@ -920,7 +934,7 @@ async function openHistory(player) {
 }
 
 // =====================================================================
-//  7. เริ่มต้นระบบ (Boot & Keybindings)
+//  7. เริ่มต้นระบบ (จุดเริ่มต้นการทำงานเมื่อเปิด index.html เสร็จ -> boot())
 // =====================================================================
 const KEYMAP = {
   ' ': 'jump',
@@ -940,6 +954,7 @@ const KEYMAP = {
   Enter: 'start'
 };
 
+// ผูกปุ่มคีย์บอร์ดเข้ากับ App.game.press() / App.game.release() ใน js/engine.js
 function bindKeys() {
   addEventListener('keydown', e => {
     if (App.view !== 'play' || !App.game || $('#modal') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) {
@@ -962,6 +977,7 @@ function bindKeys() {
     if (action) App.game.release(action);
   });
 
+  // พักเกมอัตโนมัติเมื่อผู้ใช้สลับแท็บหรือคลิกออกนอกหน้าต่าง
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && App.game) App.game.pause();
   });
@@ -971,14 +987,16 @@ function bindKeys() {
   });
 }
 
+// ฟังก์ชันแรกสุดที่รันตอนเปิดเว็บ (DOMContentLoaded)
 async function boot() {
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     document.body.classList.add('touch');
   }
 
-  Petals.init();
-  bindKeys();
+  Petals.init(); // วาดกลีบซากุระภาพนิ่ง (js/core.js)
+  bindKeys();    // เปิดรับปุ่มคีย์บอร์ดสำหรับเล่นเกม
 
+  // ผูกปุ่มเมนูบนแถบนำทางด้านบน (index.html)
   $$('nav.tabs button').forEach(btn => {
     btn.onclick = () => {
       Sound.ensure();
@@ -994,6 +1012,7 @@ async function boot() {
     renderTop();
   };
 
+  // เลือกตัวเชื่อมต่อฐานข้อมูลจาก js/core.js (SupabaseBackend หรือ LocalBackend)
   let backend = createBackend();
   if (backend.blocked) {
     App.blocked = backend.blocked;
@@ -1007,6 +1026,7 @@ async function boot() {
     toast('เริ่มระบบไม่สำเร็จ: ' + esc(err.message), 'err');
   }
 
+  // โหลดผู้เล่นที่เคยเลือกค้างไว้ใน localStorage แล้วตรวจซ้ำกับฐานข้อมูล
   App.player = store.get(playerStorageKey(), null);
   renderTop();
 
@@ -1022,6 +1042,7 @@ async function boot() {
     } catch { }
   }
 
+  // เปิดหน้าที่ระบุใน URL Hash (ค่าเริ่มต้นคือ #home) และคอยฟังการกดปุ่ม Back/Forward
   go((location.hash || '#home').slice(1), false);
   addEventListener('hashchange', () => {
     const hashView = location.hash.slice(1);
@@ -1031,4 +1052,5 @@ async function boot() {
   });
 }
 
+// เริ่มเรียก boot() ทันทีที่ HTML โหลดโครงสร้างเสร็จ
 document.addEventListener('DOMContentLoaded', boot);

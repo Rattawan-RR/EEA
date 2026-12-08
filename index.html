@@ -7,19 +7,25 @@
   <meta name="description"
     content="Bubble Rescue ของกลุ่ม EEA: เกมผจญภัยบนเว็บ บันทึกผลลงฐานข้อมูล PostgreSQL (Supabase)">
   <title>Bubble Rescue (กลุ่ม EEA)</title>
+
+  <!-- โหลดฟอนต์ Mali จาก Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- ไอคอนแท็บเบราว์เซอร์ (SVG) -->
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffc35a'/%3E%3Cstop offset='1' stop-color='%23f28b2c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='16' fill='rgba(255,255,255,0.28)' stroke='%23ffffff' stroke-width='4'/%3E%3Ccircle cx='26' cy='26' r='4' fill='%23ffffff'/%3E%3C/svg%3E">
-  <!-- แยกไฟล์ CSS ออกจากโครงสร้าง HTML เพื่อความเป็นระเบียบ -->
+
+  <!-- 1) โหลดไฟล์ CSS ตกแต่งหน้าเว็บทั้งหมดจาก css/style.css -->
   <link rel="stylesheet" href="css/style.css">
-  <!-- ตั้งค่าเซิร์ฟเวอร์ฐานข้อมูลกลาง (ถ้าไม่มีไฟล์นี้ ระบบจะทำงานในโหมดเดโม) -->
+
+  <!-- 2) โหลดค่าเชื่อมต่อ Supabase (window.EEA_CONFIG) ก่อนที่ js/core.js จะทำงาน -->
   <script src="config.js"></script>
 </head>
 
 <body>
-  <!-- พื้นหลังท้องฟ้า เมฆ เนินเขา และกลีบซากุระ -->
+  <!-- ชั้นพื้นหลัง: ท้องฟ้า เมฆ เนินเขา และ Canvas กลีบซากุระ (ถูกวาดภาพนิ่งโดย Petals ใน js/core.js) -->
   <div id="sky">
     <div class="cloud c1"></div>
     <div class="cloud c2"></div>
@@ -33,7 +39,7 @@
   </svg>
   <canvas id="petals" aria-hidden="true"></canvas>
 
-  <!-- แถบนำทางด้านบน -->
+  <!-- แถบนำทางด้านบน: เชื่อม Event Click จาก boot() ใน js/app.js -->
   <header class="topbar">
     <div class="brand" title="หน้าหลัก">
       <div class="logo">EEA</div>
@@ -43,12 +49,14 @@
       </div>
     </div>
 
+    <!-- ปุ่มสลับ 3 หน้า (data-view ถูกอ่านโดย go() ใน js/app.js) -->
     <nav class="tabs" aria-label="เมนูหลัก">
       <button type="button" data-view="home">เล่นเกม</button>
       <button type="button" data-view="ranking">อันดับ</button>
       <button type="button" data-view="players">ผู้เล่น</button>
     </nav>
 
+    <!-- แถบขวา: สถานะฐานข้อมูล (#connChip), ปุ่มผู้เล่นปัจจุบัน (#userBtn), ปุ่มเปิด/ปิดเสียง (#muteBtn) -->
     <div class="top-right">
       <span id="connChip" class="chip">
         <span class="dot"></span>
@@ -67,23 +75,24 @@
     </div>
   </header>
 
-  <!-- พื้นที่แสดงผลแต่ละหน้า (SPA Views) -->
+  <!-- พื้นที่เนื้อหาหลัก (SPA): js/app.js จะสลับ class "on" และเติม HTML ลงในแต่ละ section -->
   <main>
-    <section class="view" id="view-home"></section>
-    <section class="view" id="view-play"></section>
-    <section class="view" id="view-ranking"></section>
-    <section class="view" id="view-players"></section>
+    <section class="view" id="view-home"></section>     <!-- เติมโดย loadHome() -->
+    <section class="view" id="view-play"></section>     <!-- เติมโดย openGame() -->
+    <section class="view" id="view-ranking"></section>  <!-- เติมโดย loadRanking() -->
+    <section class="view" id="view-players"></section>  <!-- เติมโดย loadPlayers() -->
   </main>
 
+  <!-- กล่องแสดงข้อความแจ้งเตือนชั่วคราว (เติมโดย toast() ใน js/app.js) -->
   <div id="toasts"></div>
 
-  <!-- แยกโมดูล JavaScript ตามหน้าที่การทำงาน -->
-  <script src="js/seed_data.js"></script>
-  <script src="js/core.js"></script>
-  <script src="js/levels.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/game_bubble.js"></script>
-  <script src="js/app.js"></script>
+  <!-- 3) โหลดโมดูล JavaScript ตามลำดับการพึ่งพา (จากล่างขึ้นบน) -->
+  <script src="js/seed_data.js"></script>   <!-- ข้อมูลจำลอง window.EEA_SEED (ใช้ใน LocalBackend) -->
+  <script src="js/core.js"></script>        <!-- ยูทิลิตี้, เสียง, กลีบซากุระ, และตัวต่อ DB (Supabase/Local) -->
+  <script src="js/levels.js"></script>      <!-- ข้อมูล 2 ด่าน (LEVEL_DEFS), buildLevelData(), calcScore() -->
+  <script src="js/engine.js"></script>      <!-- คลาสแม่ GameBase (Game Loop, Input, Particles, renderStatic) -->
+  <script src="js/game_bubble.js"></script> <!-- คลาสเกม BubbleGame (สืบทอด GameBase, วาดฉาก/ฟิสิกส์/HUD) -->
+  <script src="js/app.js"></script>         <!-- ตัวควบคุมหลักของเว็บ (เริ่มทำงานที่ boot() เมื่อโหลดหน้าเสร็จ) -->
 </body>
 
 </html>

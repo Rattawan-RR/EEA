@@ -1,8 +1,15 @@
 /* =====================================================================
-   Bubble Rescue — game_bubble.js
-   ตัวเกม Platformer : ฟิสิกส์ตัวละคร การชน มอนสเตอร์ ไอเท็ม ธีมฉาก และ HUD
+   Bubble Rescue — js/game_bubble.js
+   หน้าที่ : ตัวเกม Platformer (ฟิสิกส์ตัวละคร การชน มอนสเตอร์ ไอเท็ม ธีมฉาก และ HUD)
+   เชื่อมโยง :
+     - สืบทอดคลาส GameBase จาก js/engine.js (ใช้ Game Loop, burst, floatText, hudPill)
+     - ดึงข้อมูลด่าน LEVEL_DEFS, buildLevelData(), calcScore() จาก js/levels.js
+     - เรียก Sound.play() และ fmt(), clamp(), lerp() จาก js/core.js
+     - เมื่อจบเกมเรียก this.finish(...) ส่งผลคะแนนกลับไป showGameOver() ใน js/app.js
    ===================================================================== */
 'use strict';
+
+// ชุดสีของแต่ละด่าน (เลือกตามค่า theme ใน LEVEL_DEFS ของ js/levels.js)
 
 const THEMES = {
   day: {
@@ -127,10 +134,11 @@ class BubbleGame extends GameBase {
     };
   }
 
+  // รีเซ็ตและสร้างด่านใหม่ทั้งหมดจาก LEVEL_DEFS และ buildLevelData() ใน js/levels.js
   reset() {
     this.def = LEVEL_DEFS[this.hooks.level] || LEVEL_DEFS.meadow;
     this.theme = THEMES[this.def.theme];
-    const levelData = buildLevelData(this.def);
+    const levelData = buildLevelData(this.def); // สร้าง grid, items, enemies, goal
     this.T = levelData.T;
 
     Object.assign(this, {
@@ -582,6 +590,7 @@ class BubbleGame extends GameBase {
       }
     }
 
+    // เมื่อเล่นแอนิเมชันจบรอบครบเวลา -> คำนวณคะแนนรวมจาก calcScore() แล้วส่งกลับไป js/app.js (showGameOver)
     if (this.endT > (this.state === 'win' ? 2.4 : 1.2)) {
       if (!this.rescued) Sound.play('over');
       const result = this.result();

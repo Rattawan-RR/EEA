@@ -1,16 +1,24 @@
-// สร้าง database/04_seed.sql, database/00_setup_all.sql และ js/seed_data.js จาก data/seed.json
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// =====================================================================
+//  tools/build_sql.mjs
+//  หน้าที่ : แปลงข้อมูลจาก data/seed.json ไปสร้างไฟล์ฐานข้อมูลและข้อมูลเดโมให้อัตโนมัติ (npm run build:sql)
+//  เชื่อมโยง : data/seed.json -> database/04_seed.sql + database/00_setup_all.sql + js/seed_data.js
+// =====================================================================
+import fs from 'node:fs';                 // โมดูลอ่าน/เขียนไฟล์
+import path from 'node:path';             // โมดูลจัดการ Path
+import { fileURLToPath } from 'node:url'; // แปลง URL เป็น Path ปกติ
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(__dirname, '..');
-const fromRoot = (...parts) => path.join(root, ...parts);
+const __dirname = path.dirname(fileURLToPath(import.meta.url)); // โฟลเดอร์ tools/
+const root = path.resolve(__dirname, '..');                      // โฟลเดอร์หลัก EEA/
+const fromRoot = (...parts) => path.join(root, ...parts);        // ตัวช่วยต่อ Path
 
+// 1) อ่านข้อมูลตัวอย่างต้นฉบับจาก data/seed.json
 const seed = JSON.parse(fs.readFileSync(fromRoot('data', 'seed.json'), 'utf8'));
-const q = v => (v === null || v === undefined ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
-const pad = (s, n) => s + ' '.repeat(Math.max(0, n - [...s].length));
 
+// ตัวช่วยแปลงค่า JS เป็นรูปแบบ SQL (ใส่เครื่องหมาย '...' และป้องกัน single quote)
+const q = v => (v === null || v === undefined ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+const pad = (s, n) => s + ' '.repeat(Math.max(0, n - [...s].length)); // จัดคอลัมน์ในไฟล์ SQL ให้เรียงตรงกันสวยงาม
+
+// 2) ประกอบข้อความคำสั่ง SQL INSERT สำหรับตาราง levels, players, scores
 const seedSql = `-- =====================================================================
 --  Bubble Rescue (กลุ่ม EEA) : ไฟล์ 04 : ข้อมูลตัวอย่าง
 --  ${seed.note}
@@ -39,8 +47,10 @@ union all select 'players', count(*) from players
 union all select 'scores', count(*) from scores;
 `;
 
+// เขียนลง database/04_seed.sql
 fs.writeFileSync(fromRoot('database', '04_seed.sql'), seedSql);
 
+// 3) รวมไฟล์ SQL 01 + 02 + 03 + 04 เป็นไฟล์เดียว database/00_setup_all.sql เพื่อวางรันใน Supabase ครั้งเดียว
 const files = ['01_schema.sql', '02_views.sql', '03_security.sql', '04_seed.sql'];
 const allSql = `-- =====================================================================
 --  Bubble Rescue (กลุ่ม EEA) : ติดตั้งฐานข้อมูลทั้งหมดในครั้งเดียว
@@ -52,6 +62,7 @@ const allSql = `-- =============================================================
 
 fs.writeFileSync(fromRoot('database', '00_setup_all.sql'), allSql);
 
+// 4) สร้างไฟล์ js/seed_data.js สำหรับโหมดเดโม (js/core.js LocalBackend จะอ่านจาก window.EEA_SEED)
 const seedJs = `/* ข้อมูลตัวอย่างสำหรับโหมดเดโม (สร้างอัตโนมัติจาก data/seed.json) */\nwindow.EEA_SEED = ${JSON.stringify(seed, null, 2)};\n`;
 fs.writeFileSync(fromRoot('js', 'seed_data.js'), seedJs);
 

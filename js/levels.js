@@ -1,23 +1,27 @@
 /* =====================================================================
-   Bubble Rescue — levels.js
-   กำหนดโครงสร้างด่าน (2 ด่าน: ทุ่งซากุระ และ เนินเขายามเย็น) และสูตรคำนวณคะแนน
-   (ไฟล์นี้ใช้งานได้ทั้งในเบราว์เซอร์และ Node.js โดยไม่ต้องพึ่ง Canvas)
+   Bubble Rescue — js/levels.js
+   หน้าที่ : เก็บแบบแปลนด่านทั้ง 2 ด่าน (ทุ่งซากุระ & เนินเขายามเย็น) และสูตรคำนวณคะแนน
+   เชื่อมโยง :
+     - ถูกเรียกโดย js/game_bubble.js (ใช้ LEVEL_DEFS, buildLevelData, calcScore ตอนเล่นเกม)
+     - ถูกเรียกโดย js/app.js (ใช้ LEVEL_DEFS, LEVEL_ORDER สร้างการ์ดด่านและปุ่ม "ด่านถัดไป")
+     - ถูกเรียกโดย tools/check_project.mjs (ใช้นับเหรียญเทียบกับ data/seed.json)
    ===================================================================== */
 'use strict';
 
+// ข้อมูลตั้งค่าของแต่ละด่าน (key คือ slug ที่ตรงกับคอลัมน์ levels.slug ในฐานข้อมูล)
 const LEVEL_DEFS = {
   meadow: {
     no: 1,
     slug: 'meadow',
     name: 'Sakura Meadow',
     name_th: 'ทุ่งซากุระ',
-    theme: 'day',
-    cols: 250,
-    time: 180,
-    slimeSpeed: 55,
+    theme: 'day',       // อ้างอิง THEMES.day ใน js/game_bubble.js
+    cols: 250,          // ความยาวด่าน 250 ช่อง
+    time: 180,          // เวลาจำกัด 180 วินาที
+    slimeSpeed: 55,     // ความเร็วเดินของสไลม์
     difficulty: 1,
     minClear: 12,
-    color: '#ff8fb8',
+    color: '#ff8fb8',   // สีป้ายชื่อด่านในการ์ดหน้าแรก
     description: 'ด่านผจญภัยท่ามกลางทุ่งซากุระ วิ่ง กระโดด หลบมอนสเตอร์ และใช้สปริงเก็บเพชรเพื่อช่วยเพื่อนในฟองสบู่',
     build(L) {
       // โซน 1: เริ่มต้นทุ่งซากุระ (17 เหรียญ)
@@ -226,10 +230,12 @@ const LEVEL_DEFS = {
   }
 };
 
+// ลำดับด่านที่เปิดให้เล่นบนหน้าเว็บ (app.js ใช้กรองเฉพาะด่านเหล่านี้มาแสดง)
 const LEVEL_ORDER = ['meadow', 'sunset'];
 
 /**
  * สร้างตารางแผนที่ (Grid) ไอเท็ม ศัตรู และเส้นชัย จากคำนิยามของด่าน
+ * ถูกเรียกโดย BubbleGame.reset() ใน js/game_bubble.js และ tools/check_project.mjs
  * ค่าใน grid: 0 = ว่าง, 1 = ดิน, 2 = แท่นลอย, 3 = หนาม
  */
 function buildLevelData(levelDef, tileSize = 45) {
@@ -240,38 +246,39 @@ function buildLevelData(levelDef, tileSize = 45) {
   const enemies = [];
   let goal = null;
 
+  // ชุดคำสั่งย่อสำหรับวางองค์ประกอบในเมธอด build(L) ของแต่ละด่าน
   const builder = {
-    ground(startCol, endCol, topRow = 10) {
+    ground(startCol, endCol, topRow = 10) { // วางพื้นดินตั้งแต่คอลัมน์ startCol ถึง endCol
       for (let col = startCol; col <= endCol; col++) {
         for (let row = topRow; row < rows; row++) {
           grid[row][col] = 1;
         }
       }
     },
-    plat(startCol, row, length) {
+    plat(startCol, row, length) { // วางแท่นกระโดดลอยฟ้า
       for (let i = 0; i < length; i++) {
         grid[row][startCol + i] = 2;
       }
     },
-    col(colIndex, topRow) {
+    col(colIndex, topRow) { // วางเสาดินแนวตั้งตั้งแต่แถว topRow ลงไป
       for (let row = topRow; row < rows; row++) {
         grid[row][colIndex] = 1;
       }
     },
-    spikes(startCol, endCol, row = 9) {
+    spikes(startCol, endCol, row = 9) { // วางกับดักหนาม
       for (let col = startCol; col <= endCol; col++) {
         grid[row][col] = 3;
       }
     },
-    coins(startCol, row, count, step = 1) {
+    coins(startCol, row, count, step = 1) { // วางแถวเหรียญ
       for (let i = 0; i < count; i++) {
         items.push({ t: 'coin', c: startCol + i * step, r: row });
       }
     },
-    item(type, col, row) {
+    item(type, col, row) { // วางไอเท็มเดี่ยว เช่น spring, gem, flag
       items.push({ t: type, c: col, r: row });
     },
-    slime(col, row = 9) {
+    slime(col, row = 9) { // วางมอนสเตอร์สไลม์ (หันเดินไปทางซ้ายก่อน)
       enemies.push({
         x: col * tileSize + 4,
         y: (row + 1) * tileSize - 30,
@@ -283,7 +290,7 @@ function buildLevelData(levelDef, tileSize = 45) {
         ph: (col * 1.7) % 6
       });
     },
-    goal(col) {
+    goal(col) { // วางลูกเจี๊ยบในฟองสบู่ที่เส้นชัย
       goal = {
         x: col * tileSize + tileSize / 2,
         y: 8.1 * tileSize,
@@ -311,7 +318,7 @@ function buildLevelData(levelDef, tileSize = 45) {
 }
 
 /**
- * สูตรคำนวณคะแนนของเกม (ใช้ทั้งตอนจบรอบและตอนสร้างข้อมูลตัวอย่าง)
+ * สูตรคำนวณคะแนนของเกม (ถูกเรียกโดย BubbleGame.score และ BubbleGame.updateEnd() ใน js/game_bubble.js)
  * - เหรียญ 50, สไลม์ 100, เพชร 250
  * - ผ่านด่าน +3000 + โบนัสเวลาที่เหลือ x20 + หัวใจที่เหลือ x500
  */
@@ -325,6 +332,7 @@ function calcScore(result, timeLimit) {
   return score;
 }
 
+// ส่งออกให้ Node.js (เช่น tools/check_project.mjs) นำไป require() ได้ ส่วนบนเบราว์เซอร์จะข้ามบรรทัดนี้
 if (typeof module !== 'undefined') {
   module.exports = { LEVEL_DEFS, LEVEL_ORDER, buildLevelData, calcScore };
 }
