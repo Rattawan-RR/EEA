@@ -639,22 +639,15 @@ const createFormHtml = () => `
 async function loadPlayers() {
   const container = $('#view-players');
   container.innerHTML = `
-    <h2 class="sec" style="margin-top:6px">จัดการผู้เล่น <small>เพิ่ม · ค้นหา · แก้ไข · ลบ (CRUD ตาราง players)</small></h2>
-    <div class="grid g-players">
-      <div class="card">
-        <div class="row" style="justify-content:space-between">
-          <h3 style="margin:0">รายชื่อผู้เล่น <span class="small muted">(Read)</span></h3>
-          <input id="pSearch" placeholder="ค้นหาชื่อ…" style="max-width:220px">
-        </div>
-        <div id="pList" class="scroll-x" style="margin-top:10px">${inlineLoading()}</div>
+    <h2 class="sec" style="margin-top:6px">จัดการผู้เล่น <small>ค้นหา · เลือก · แก้ไข · ลบ (ตาราง players)</small></h2>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">รายชื่อผู้เล่น <span class="small muted">(Read)</span></h3>
+        <input id="pSearch" placeholder="ค้นหาชื่อ…" style="max-width:220px">
       </div>
-      <div class="card" style="align-self:start">
-        <h3>เพิ่มผู้เล่น <span class="small muted">(Create)</span></h3>
-        ${createFormHtml()}
-      </div>
+      <div id="pList" class="scroll-x" style="margin-top:10px">${inlineLoading()}</div>
     </div>`;
 
-  bindCreateForm(container, created => renderPlayerList(created.player_id));
   $('#pSearch').oninput = () => renderPlayerList(null, false);
   renderPlayerList();
 }
