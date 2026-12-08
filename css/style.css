@@ -33,7 +33,7 @@ body {
   color: var(--ink);
   font-size: 16px;
   line-height: 1.55;
-  background: linear-gradient(180deg, #8fd2fb 0%, #c6ebff 38%, #eaf8ff 70%, #fff2f7 100%) fixed;
+  background: linear-gradient(180deg, #98d5fb 0%, #c6ebff 50%, #e4f5ff 100%) fixed;
   overflow-x: hidden
 }
 
@@ -48,113 +48,6 @@ textarea {
 
 a {
   color: #2f7fd1
-}
-
-/* ---------- พื้นหลัง: เมฆ กลีบซากุระ เนินเขา ---------- */
-#sky {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden
-}
-
-.cloud {
-  position: absolute;
-  background: #fff;
-  border-radius: 999px;
-  opacity: .85;
-  filter: drop-shadow(0 6px 10px rgba(80, 140, 200, .15));
-  animation: drift linear infinite
-}
-
-.cloud::before,
-.cloud::after {
-  content: "";
-  position: absolute;
-  background: #fff;
-  border-radius: 50%
-}
-
-.cloud::before {
-  width: 55%;
-  height: 150%;
-  left: 14%;
-  top: -70%
-}
-
-.cloud::after {
-  width: 40%;
-  height: 120%;
-  right: 12%;
-  top: -45%
-}
-
-.cloud.c1 {
-  width: 180px;
-  height: 52px;
-  top: 9%;
-  animation-duration: 95s;
-  animation-delay: -20s
-}
-
-.cloud.c2 {
-  width: 260px;
-  height: 70px;
-  top: 22%;
-  animation-duration: 130s;
-  animation-delay: -70s;
-  opacity: .7
-}
-
-.cloud.c3 {
-  width: 140px;
-  height: 42px;
-  top: 46%;
-  animation-duration: 80s;
-  animation-delay: -50s;
-  opacity: .65
-}
-
-.cloud.c4 {
-  width: 220px;
-  height: 60px;
-  top: 64%;
-  animation-duration: 150s;
-  animation-delay: -110s;
-  opacity: .55
-}
-
-@keyframes drift {
-  from {
-    transform: translateX(-320px)
-  }
-
-  to {
-    transform: translateX(calc(100vw + 320px))
-  }
-}
-
-#hills {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 200px;
-  pointer-events: none;
-  z-index: 0;
-  opacity: .9
-}
-
-#petals {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1
-}
-
-body.playing #petals {
-  display: none
 }
 
 /* ---------- แถบบน ---------- */

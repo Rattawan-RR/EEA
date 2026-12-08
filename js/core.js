@@ -177,59 +177,7 @@ const Sound = {
 };
 
 // =====================================================================
-//  3. เอฟเฟกต์กลีบซากุระในฉากหลัง (ภาพนิ่ง)
-// =====================================================================
-const Petals = {
-  init() {
-    const canvas = $('#petals');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const petalCount = innerWidth < 700 ? 14 : 24;
-
-    // สุ่มตำแหน่งกลีบซากุระแบบสัดส่วนคงที่ (ไม่ขยับเมื่อวาดซ้ำ)
-    const petals = Array.from({ length: petalCount }, () => ({
-      rx: Math.random(),
-      ry: Math.random(),
-      size: 5 + Math.random() * 7,
-      rot: Math.random() * Math.PI * 2,
-      tilt: 0.6 + Math.random() * 0.4
-    }));
-
-    const drawStatic = () => {
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      const width = innerWidth;
-      const height = innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      for (const p of petals) {
-        ctx.save();
-        ctx.translate(p.rx * width, p.ry * height);
-        ctx.rotate(p.rot);
-        ctx.scale(1, p.tilt);
-
-        ctx.fillStyle = 'rgba(255, 170, 200, 0.72)';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.size, p.size * 0.62, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(255, 220, 232, 0.88)';
-        ctx.beginPath();
-        ctx.ellipse(-p.size * 0.25, -p.size * 0.1, p.size * 0.45, p.size * 0.25, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    };
-
-    drawStatic();
-    addEventListener('resize', drawStatic);
-  }
-};
-
-// =====================================================================
-//  4. การตั้งค่าการเชื่อมต่อและแปลงรหัสข้อผิดพลาด PostgreSQL
+//  3. การตั้งค่าการเชื่อมต่อและแปลงรหัสข้อผิดพลาด PostgreSQL
 // =====================================================================
 // อ่านค่าเชื่อมต่อจาก config.js (window.EEA_CONFIG) หรือค่าทับชั่วคราวใน localStorage
 const CONFIG = (() => {

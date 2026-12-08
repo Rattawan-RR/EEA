@@ -953,7 +953,6 @@ async function boot() {
     document.body.classList.add('touch');
   }
 
-  Petals.init(); // วาดกลีบซากุระภาพนิ่ง (js/core.js)
   bindKeys();    // เปิดรับปุ่มคีย์บอร์ดสำหรับเล่นเกม
 
   // ผูกปุ่มเมนูบนแถบนำทางด้านบน (index.html)
